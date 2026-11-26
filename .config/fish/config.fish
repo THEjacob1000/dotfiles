@@ -76,8 +76,8 @@ function bazel --wraps="bazelisk" --description "alias bazel bazelisk"; bazelisk
 function ef --wraps="exec fish" --description "alias ef=exec fish"; exec fish $argv; end
 function ff --wraps="fastfetch" --description "alias ff=fastfetch"; fastfetch $argv; end
 
-# loke built from source, for when the mise-managed one is not what you want
-function loke-debug --wraps="$HOME/Documents/Developer/loke-cli/loke" --description "alias loke-debug=$HOME/Documents/Developer/loke-cli/loke"; $HOME/Documents/Developer/loke-cli/loke $argv; end
+# loke built from the Rust source in the tools monorepo, for when the mise-managed one is not what you want
+function loke-debug --description "loke built from ~/Documents/Developer/tools/tools/loke-cli"; cargo run --quiet --locked --manifest-path $HOME/Documents/Developer/tools/tools/loke-cli/Cargo.toml --bin loke -- $argv; end
 
 # Git SSH commit signing: configured once via:
 #   git config --global gpg.format ssh
