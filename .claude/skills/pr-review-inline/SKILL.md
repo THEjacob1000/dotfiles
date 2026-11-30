@@ -25,13 +25,12 @@ Refactor or move-only PR: only flag what the diff *introduced*. Code that merely
 Not findings: style the formatter owns, pre-existing behaviour, hypothetical futures, anything the repo already does everywhere else.
 
 ## Posting it
-Build the payload as a file, then one API call. `event` MUST be `PENDING`.
+Build the payload as a file, then one API call. Leave `event` out of the payload: that is what makes the review pending. The API accepts only `APPROVE`, `REQUEST_CHANGES` and `COMMENT` there, and `PENDING` 422s.
 
 ```sh
 cat > /tmp/review.json <<'EOF'
 {
   "commit_id": "<head sha from: gh pr view <n> --json headRefOid>",
-  "event": "PENDING",
   "comments": [
     { "path": "pkg/loyalty/parallel.go", "line": 310, "side": "RIGHT",
       "body": "`var err error` is dead, the `:=` on the next line covers it" }
@@ -43,6 +42,7 @@ gh api repos/<owner>/<repo>/pulls/<n>/reviews --input /tmp/review.json --jq '.id
 
 - `line` must be a line present in the diff, on the `side` you name, or the API 422s the whole review. On a 422, fix the offending entry and repost, don't drop to block comments.
 - Multi-line finding: `start_line` + `line`.
+- Adding a comment to a review that's already pending: REST can only post standalone comments, so use GraphQL `addPullRequestReviewThread` with the review's node id (`reviews(states:PENDING)` on the PR).
 - No `body` on the review itself. A pending review with a top-level body reads as a summary, and Jacob wants the substance inline.
 
 ## Replying to existing threads

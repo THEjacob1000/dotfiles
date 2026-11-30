@@ -1,6 +1,6 @@
 # /cowork
 
-Choose an unclaimed outcome, work in one JJ workspace, race local main and finish cleanup through OMP.
+Choose an unclaimed outcome, work in one JJ workspace, land and finish cleanup through OMP.
 
 # One task, one workspace
 
@@ -19,13 +19,15 @@ The helper returns a generation; CLI actions use `TASK@GENERATION` so stale comm
 cannot change a replacement task. Actual OMP session identity is supplied by the tool.
 
 Implement and run the repository's own checks and independent review. Use `prepare`
-to read local main and rebase task work onto it in the same workspace. Resolve both
+to rebase task work onto current local main in the same workspace in either landing mode. Resolve both
 textual and semantic conflicts, then prepare and revalidate the exact settled tip.
 Changing the base invalidates previous checks/review even when no conflict appears.
-Use `land` with the observed base and checked/reviewed tip. The helper rejects
-conflicts, blank descriptions and stale main, and holds only a short publication
-lock. A loser prepares, resolves and revalidates before retrying. No candidate-copy
-workspace or separate harness is involved. Never push to a remote.
+Use `land` with the observed base and checked/reviewed tip. Land on the repository's
+configured target (feature bookmark by default; local main only where the repo opts
+in with `numen cowork land-target main`). Let `land` derive the bookmark from the
+task id or supply a `feat/`, `fix/`, `chore/` or `refactor/` name with a short
+kebab-case slug and no ticket ID. It rejects conflicts, blank descriptions and
+stale main. If main moves, prepare and revalidate before retrying. Never push.
 
 After landing, stop accessing the task workspace and wait for its known cooperating
 users to release it. Additional users must register with `join` before access and
@@ -43,6 +45,14 @@ users have exited or used `release`, which they may do before landing. It clears
 advertisement and records the workspace head and unique commits on the board; the
 workspace, its registration and its commits stay untouched, so the work can be
 inspected, reclaimed under a new task or forgotten by hand.
+If the directory is gone and JJ has forgotten the workspace, `retire` records
+the head immediately before the explicit forget of the claimed registration.
+It refuses if the name is still registered or if bounded operation history
+cannot identify the registration unambiguously (for example, after an undo that
+re-registered it). The claim's operation anchor must be within the latest 2048
+JJ operations. Older binaries can drop the anchor when rewriting the board.
+Without it, recovery requires the entire operation log to fit in that window,
+matching stored commit evidence, and no reuse of the workspace name.
 
 This is cooperative ownership, not authentication or protection against arbitrary
 same-UID writers. Every cooperating workspace user must register; known active
@@ -53,13 +63,13 @@ system permissions. No scan of every ambient same-UID process is required.
 The session binding and shared journal survive restart. Use `resume` for the same
 session only after its prior process is positively known to have exited. Do not
 steal another session's task or manufacture its release. Interrupted publication is
-reconciled against actual main; interrupted cleanup reuses its exact retained plan.
+reconciled against the recorded landing target; interrupted cleanup reuses its exact retained plan.
 Quota, cancellation and crashes leave the task advertised for recovery.
 
 The extension blocks this session's native `goal complete` while its task remains
 unfinished. Native OMP goals own continuation and respect pause, cancellation and budget stops.
 The extension cannot prevent arbitrary session termination. Tool/shell interception is not a security
-boundary. Completion means verified work is on local main, task workspace cleanup
+boundary. Completion means verified work is on its landing target, task workspace cleanup
 and redundant-lineage retirement succeeded, and the task board entry was cleared.
 
 Legacy `.jj/repo/numen-cowork` SQLite state is preserved and is not silently migrated.

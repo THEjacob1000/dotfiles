@@ -79,7 +79,7 @@ export default function cowork(pi: ExtensionAPI) {
  const parameters = pi.arktype({
   op: "'status' | 'checkpoint' | 'claim' | 'join' | 'resume' | 'prepare' | 'land' | 'release' | 'finish' | 'retire'",
   "task?": "string", "outcome?": "string", "workspace?": "string",
-  "base?": "string", "tip?": "string",
+  "base?": "string", "tip?": "string", "bookmark?": "string",
  });
  let active: Binding | undefined;
  const restored = (ctx: ExtensionContext, operation = "status"): Binding | undefined => {
@@ -95,6 +95,7 @@ export default function cowork(pi: ExtensionAPI) {
  async function invoke(ctx: ExtensionContext, args: string[], cwd = ctx.cwd): Promise<Board | Mutation> {
   const result = await pi.exec("numen", ["cowork", ...args], { cwd, timeout: args[0] === "status" ? 5000 : 120_000 });
   if (result.code !== 0) throw new Error(result.stderr || result.stdout || "task helper failed");
+  if (args[0] === "land" && result.stderr.trim()) ctx.ui.notify(result.stderr.trim(), "info");
   let value: unknown;
   try { value = JSON.parse(result.stdout); } catch { throw new CoworkProtocolError("response", args[0], "$ (JSON)"); }
   if (args[0] === "status") { if (isBoard(value)) return value; }
@@ -116,7 +117,7 @@ export default function cowork(pi: ExtensionAPI) {
  };
  pi.registerTool<typeof parameters>({
   name: "cowork", label: "Cowork",
-  description: "List taken outcomes and claim one existing JJ task workspace on the repository's filesystem. Keep this OMP controller in a retained checkout; pass workspace cwd explicitly to ordinary edit/check tools. Prepare rebases directly there; land needs exact checked/reviewed tip and observed main. Release only after task users stop accessing it; finish retains the workspace and clears its advertisement. Retire drops an unlanded claim and leaves its workspace and commits in place. No security boundary or session-termination veto.",
+  description: "List taken outcomes and claim one existing JJ task workspace on the repository's filesystem. Keep this OMP controller in a retained checkout; pass workspace cwd explicitly to ordinary edit/check tools. Prepare rebases onto local main. Land needs the observed main and exact checked/reviewed tip. It lands on a feature bookmark by default (optional bookmark: feat/, fix/, chore/ or refactor/ plus a short kebab-case name without a ticket ID), or on local main where configured. Release only after task users stop accessing the workspace; finish retains it and clears its advertisement. Retire drops an unlanded claim and leaves its workspace and commits in place. No security boundary or session-termination veto.",
   parameters,
   async execute(_id, args, _signal, _update, ctx) {
    const who = ctx.sessionManager.getSessionId();
@@ -150,7 +151,9 @@ export default function cowork(pi: ExtensionAPI) {
     case "join": case "resume": command = [args.op, taskRef, who, String(process.pid)]; break;
     case "land":
      if (!args.base || !args.tip) throw new Error("exact observed main and checked/reviewed tip required");
-     command = ["land", taskRef, who, args.base, args.tip]; break;
+     command = ["land", taskRef, who, args.base, args.tip];
+     if (args.bookmark !== undefined) command.push("--bookmark", args.bookmark);
+     break;
     default: command = [args.op, taskRef, who];
    }
    if (args.op === "claim") {

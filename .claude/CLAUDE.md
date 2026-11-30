@@ -86,7 +86,7 @@ turn: minimize payload. Open files only after the map names them.
   approval does not carry over.
 - Applies to every agent and loop (executor, orchestrator, autopilot, ralph,
   ultrawork, team, child agents) and overrides any "verify before claiming
-  completion" protocol. Stop before remote publication; still finish the requested local workflow, including local-main landing and cleanup when using `cowork`.
+  completion" protocol. Stop before remote publication; for `cowork`, land on the repository's configured target (feature bookmark by default; local main only where the repo opts in) and finish cleanup.
 - If a workflow seems to require a push to verify, stop and ask.
 
 ## Code quality
@@ -288,19 +288,4 @@ Whom to delegate to:
 - A red build or typecheck with a mechanical fix → `build-resolver` on sonnet.
 - Feature work → the closest installed specialist agent; fan out on multi-domain
   tasks and synthesize their reports.
-
-## AWS credentials: `mac-aws`
-AWS SSO logins live on Jacob's MacBook. `mac-aws [sso-session...]` (on PATH,
-works from Bash) copies those IAM Identity Center sessions over Tailscale SSH into
-`~/.aws/sso/cache`; the local CLI and SDKs then refresh tokens and mint role
-credentials themselves until the SSO session ends.
-- On `Token for <session> does not exist`, an expired-token error or a refresh
-  failure, run `mac-aws` (default `LokeTools`; e.g. `mac-aws LokeAddonsAU`) and
-  retry. Never run `aws sso login` here: it needs a browser.
-- Select accounts with `--profile`/`AWS_PROFILE` from `~/.aws/config` (`default`
-  is LokeTools, 032281018513). Don't export `AWS_ACCESS_KEY_ID` and friends: they
-  override the profile and expire within the hour.
-- If `mac-aws` reports no refreshable session, ask Jacob to run
-  `aws sso login --sso-session <session>` on the Mac. Credentials grant reads, not
-  authority: AWS mutations still need his explicit approval.
 <!-- numen:sync:end -->
