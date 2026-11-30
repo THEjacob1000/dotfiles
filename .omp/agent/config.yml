@@ -114,5 +114,7 @@ commit:
   enabled: false
 hideThinkingBlock: true
 display:
-  hideToolActivity: true
   advisorCollapsedLines: 2
+  toolActivity: hidden
+codexResets:
+  autoRedeemWeekly: "no"
