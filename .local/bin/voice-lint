@@ -117,6 +117,16 @@ if [[ $MODE == pr ]]; then
   RUN="(i[[:space:]]+)?(ran|run)[[:space:]]+(the[[:space:]]+)?${CHECKS}([[:space:]]+locally)?(:[[:space:]]+(all[[:space:]]+)?${STATUS})?"
   RECOUNT="${PREFIX}(${RESULT}([[:space:]]*(,|and|&)[[:space:]]*${RESULT})*|${RUN}|verified[[:space:]]+with[[:space:]]+${CHECKS}|${COUNTS})[.![:space:]]*$"
   HITS=$(grep -inE "$RECOUNT" <<<"$UNFENCED" | head -3 || true)
+  # Template fields put the recount mid-line ("- Tool versions and check
+  # evidence: `makers verify-fast` (2331 tests) ... passed"), past the anchored
+  # forms above. A named check runner with a success status, or a bare count
+  # right after the command, is a recount anywhere on the line; a failure
+  # disclosure that mentions tests is not, and a checklist item is the
+  # template's own tick box.
+  RUNNER='(makers[[:space:]]+[a-z][a-z0-9_:-]*|cargo[[:space:]]+(check|test|clippy|nextest|build)|(bun|npm|pnpm|yarn)[[:space:]]+(run[[:space:]]+)?(test|check|lint|typecheck)|go[[:space:]]+(test|vet)|tofu[[:space:]]+(validate|test)|pytest)'
+  SUCCESS="${RUNNER}([^\`]*\`)?[[:space:]]*\\([0-9]+( tests?)?\\)|${RUNNER}.*(\\bpass(es|ed|ing)\\b|\\bgreen\\b)"
+  INLINE=$(grep -vE '^[[:space:]]*[-*][[:space:]]+\[[ xX]\]' <<<"$UNFENCED" | grep -iE "$SUCCESS" | head -3 || true)
+  HITS=$(printf '%s\n%s' "$HITS" "$INLINE" | grep -v '^$' | head -3 || true)
   [[ -n $HITS ]] && FAIL+=("Recounts what CI already shows (test/lint/coverage results). Remove routine check status; keep material benchmarks, reproductions and manual evidence: $(tr '\n' ';' <<<"$HITS")")
 fi
 

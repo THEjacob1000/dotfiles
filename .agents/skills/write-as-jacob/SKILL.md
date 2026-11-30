@@ -57,16 +57,26 @@ Short replies, where the thread already supplies the question:
 
 **What he does:** first person ("I found myself", "I made the mistake", "issues I'm running into"). "There's currently a bug where…", "The reason this was happening was…". Admits a stopgap, a scope blowout or an earlier wrong fix plainly. Shows UI changes with a Before/After table. Uses a list only when there are separate things to list.
 
-**What he never does:** a Summary / Changes / Test plan scaffold with a bullet per file or function. Opening by restating the title. "Enhances", "improves", "ensures", "for better clarity/maintainability". Walking the reader through the diff or telling them where most of it lives. Listing every command, flag or file the change adds when the reviewer will see them anyway. Answering questions nobody would ask, or adding a risks or caveats section when nothing is risky. [tidy-api#2448](https://github.com/LOKE/tidy-api/pull/2448) is that pattern, and it's the opposite of the examples above.
+**What he never does:** a Summary / Changes / Test plan scaffold with a bullet per file or function. Opening by restating the title. "Enhances", "improves", "ensures", "for better clarity/maintainability". Walking the reader through the diff, a paragraph per area ("On the DB side…", "I also added…"), or telling them where most of it lives. Explaining a mechanism the reviewer will read in the code. Listing every command, flag or file the change adds when the reviewer will see them anyway. Answering questions nobody would ask, or adding a risks or caveats section when nothing is risky. [tidy-api#2448](https://github.com/LOKE/tidy-api/pull/2448) is that pattern, and it's the opposite of the examples above.
 
 Copy how he explains, not his exact phrases. Opening every PR with "There's currently a bug where" is its own tell.
+
+## What drift looks like
+
+Agent drafts in his name keep landing at four to five times his length, because everything true gets written down. This is a real one, [payment-portal#59](https://github.com/LOKE/payment-portal/pull/59), 400 words that tour the diff: the missing logs, the middleware, how request IDs propagate, the log levels, the metric name, context tagging, every newly logged failure, the DB tracer and the sqlc query naming. What he'd write:
+
+> When something went wrong in the portal there was no way to tell what happened, none of the external routes had a request log and the few error logs had no request ID. This adds a request logger like aston-api's, request IDs that get forwarded on upstream calls, and DB query and pool metrics. It logs the route pattern rather than the path, because the path has the session token in it.
+
+The problem, what it does, and the one choice a reviewer would question. The rest is in the diff.
+
+Review replies drift the same way. An agent wrote "Fixed in d17427dd. `bounded_refresh` now maps any failure to decode the field as a string to the fixed message …" and went on to name the test covering each type. He'd write "fixed, a non-string token gets a fixed message now instead of being quoted back".
 
 ## Draft for the reader
 
 1. **Find his point.** Jacob is the author: establish what he wants to say before phrasing it. The exact finding, position, concession, decision or next step comes from him, the task or the conversation. If it isn't there, ask; never substitute a different finding because it's easier to argue. Then identify what this reader needs that the diff or thread does not already supply: the symptom, mechanism, constraint, consequence, or decision. Keep units and explain private shorthand. Done when you can state his point without relying on session-only context.
 2. **Choose the register.** Use the genre below. Team readers may share context; upstream maintainers need the relevant motivation and compatibility behavior spelled out. Bots need applicability and repository facts, not deference. Done when you know who's reading and what they already have.
-3. **Tell it, don't document it.** Write it the way he'd say it to a teammate who asked "what's this one?", in the order it happened, then stop. Don't build an inventory of everything you learned and then try to make it sound casual; that is how word walls get written. Prefer contractions, plain verbs, concrete names and causal clauses. Questions and uncertainty are fine when genuine. Lowercase starts and fragments fit threads; PRs often use complete introductory sentences. Shorthand such as `probs` or `coz` is optional, not seasoning. Done when it reads like the examples above, not like a report.
-4. **Check it against a cold reader.** A teammate who missed the conversation should be able to review from it. If something they'd trip on is missing, add it the way he would, as a sentence in the story (client-jets#28's last paragraph), not a new section. If nothing is missing, you're done: more true facts aren't more complete, they're noise.
+3. **Say it first, then stop.** Before writing anything else, say it the way he'd answer a teammate who asked "what's this one?": usually one to three sentences, in the order it happened. That is the draft, not an outline to expand. Don't build an inventory of everything you learned and then try to make it sound casual; that is how word walls get written. Prefer contractions, plain verbs, concrete names and causal clauses. Questions and uncertainty are fine when genuine. Lowercase starts and fragments fit threads; PRs often use complete introductory sentences. Shorthand such as `probs` or `coz` is optional, not seasoning.
+4. **Earn every other sentence.** Add one only when you can name the question a reviewer would otherwise ask, and answer it in that sentence the way client-jets#28's last paragraph does, not as a new section. True, interesting or hard-won isn't a reason. Then cut what the reader already has: the title, the diff, CI, a ticked checklist item, a linked PR, the thread. Length comes out of this, not out of a limit; a long body is fine when every sentence answers a real question, and that's rare. Done when it reads like the examples above, not like a report.
 
 ## Genres
 
@@ -74,23 +84,23 @@ Copy how he explains, not his exact phrases. Opening every PR with "There's curr
 
 **Title:** name the concrete change at its current scope; update it if the branch grows beyond the original feature. Keep ticket references in the PR title/body rather than the commit when requested. A title is a compact label, not the whole explanation.
 
-**Carry:** what was wrong or missing, why, and what this does about it. Rejected alternatives, dependencies, migration or compatibility behavior, landing order and how it was checked go in only when a reviewer would otherwise trip on them. A one-line change can need a causal paragraph; a large mechanical deletion may not. For a stack, say what this PR contributes and how it relates to the others, linking in recommended merge order. When asked for a narrow amendment, make that amendment rather than rewriting the whole body.
+**Carry:** what was wrong or missing, why, and what this does about it. For most PRs that's the whole body. Rejected alternatives, dependencies, migration or compatibility behavior, landing order and how it was checked go in only when a reviewer would otherwise trip on them, a sentence each. A one-line change can need a causal paragraph; a large mechanical deletion may not. For a stack, say what this PR contributes and how it relates to the others, linking in recommended merge order. When asked for a narrow amendment, make that amendment rather than rewriting the whole body.
 
-**Shape:** follow the repository template unless Jacob explicitly overrides it, and fill only the sections that apply. "This PR adds…" is normal, as is opening with the incident. Paragraphs for explanation, lists for genuinely separate changes.
+**Shape:** follow the repository template unless Jacob explicitly overrides it, and fill only the sections that apply. "This PR adds…" is normal, as is opening with the incident. Paragraphs for explanation, lists for genuinely separate changes. A template field is a slot, not a prompt to answer in full: its guidance says what qualifies, not how much to write. Give a field a phrase or a sentence and tick a checklist item instead of describing the check. dojo's template is the usual trap: its Evidence guidance asks for commands and tool versions, but the gate checklist already carries routine checks, so Evidence gets the revision and only what CI can't show; Independent review gets who reviewed and what they found in a line; Risk and rollback can be "Revert the commit." when that's all it is.
 
-**Evidence:** when proof matters, say what you did and what happened: a reproduction, a measurement, a screenshot or capture (use `pr-evidence`). Let visible CI report routine test/lint results rather than recounting local commands or pass counts.
+**Evidence:** when proof matters, say what you did and what happened: a reproduction, a measurement, a screenshot or capture (use `pr-evidence`). Let visible CI report routine test/lint results rather than recounting local commands or pass counts, wherever the template puts the prompt.
 
 ### Review comment and review summary
 
 **Carry:** his concrete local problem or question, the requested change when known, and the consequence or reason that is not obvious from the line. Name existing code if that is the answer. The diff supplies location. A summary can be brief when the findings are already inline.
 
-**Sound:** direct questions, suggestions or imperatives, with his certainty rather than yours. Usually one sentence; plain prose or an exact code suggestion. "I think", "unsure" and "Nit:" are his, not phrases to strip.
+**Sound:** direct questions, suggestions or imperatives, with his certainty rather than yours. One sentence, two at most; the diff supplies location and the code supplies mechanism, so give the problem and the fix, not how you worked it out. Plain prose or an exact code suggestion. "I think", "unsure" and "Nit:" are his, not phrases to strip.
 
 ### Reply to a reviewer or bot
 
 **Carry:** answer the concern, correct the premise, explain the scope choice, or acknowledge the actual change. A disputed suggestion needs the reason. Address the valid part of a bot finding even if the rest does not apply.
 
-**Sound:** thread-sized and natural, like the two replies above. A thread whose fix landed gets resolved, not a reply announcing it; reply only to answer, disagree, or say you did something different. Thanks or an apology belongs only where there was a real interaction. Do not inflate an answer into a mini-review or compress it into an unexplained internal finding number.
+**Sound:** thread-sized and natural, like the two replies above. A thread whose fix landed gets resolved, not a reply announcing it; reply only to answer, disagree, or say you did something different. When a reply about a change is warranted, it's a few words on what changed ("good catch, updated"), never the implementation, the commit, or the tests that cover it. Thanks or an apology belongs only where there was a real interaction. Do not inflate an answer into a mini-review or compress it into an unexplained internal finding number.
 
 ### Issue or PR conversation comment
 
