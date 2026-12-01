@@ -81,4 +81,4 @@ jj bookmark create feat/<name> -r <change-id>
 jj log -r 'main..@' -T 'change_id.short() ++ " " ++ bookmarks ++ " " ++ description.first_line() ++ "\n"'
 ```
 
-Verify every change in the stack has a bookmark and the order matches the intended PR bases before anything is pushed. The push itself and the PR creation need Jacob's approval in the same turn, every time, no exceptions. Reshaping the stack locally is the whole job here.
+Verify every change in the stack has a bookmark and the order matches the intended PR bases. Reshaping the stack is local; separate requests to push or open a PR follow `jj-pr-flow` and do not waive checks.

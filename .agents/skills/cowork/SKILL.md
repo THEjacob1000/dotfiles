@@ -29,7 +29,8 @@ configured target (feature bookmark by default; local main only where the repo o
 in with `numen cowork land-target main`). Let `land` derive the bookmark from the
 task id or supply a `feat/`, `fix/`, `chore/` or `refactor/` name with a short
 kebab-case slug and no ticket ID. It rejects conflicts, blank descriptions and
-stale main. If main moves, prepare and revalidate before retrying. Never push.
+stale main. If main moves, prepare and revalidate before retrying. Landing is local;
+the `cowork` task grants no push authority.
 
 After landing, stop accessing the task workspace and wait for its known cooperating
 users to release it. Additional users must register with `join` before access and

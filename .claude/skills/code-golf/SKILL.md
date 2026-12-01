@@ -14,7 +14,7 @@ Keep the user's scope. A small fix stays a small fix; don't turn it into an audi
 
 Use the first adequate existing solution: local code or a house pattern, the standard library or native platform, an already-installed dependency, then the smallest clear implementation. Check semantics before reuse. Don't add a dependency for what a few readable lines solve. Remove unnecessary states, duplicate policy, conversions and forwarding layers rather than hiding them elsewhere. Splitting files or moving a function is not itself simplification: identify the decisions, ownership handoffs or duplicated work that disappear. A clearer boundary may still justify a move without a reduction claim.
 
-Readability, correctness and safety are hard constraints. No compressed names, nested ternaries, clever chains, type/macro tricks or hidden effects to save lines. Keep a named helper when it makes the domain clearer. Keep real ownership, trust, lifecycle, compatibility and required swappability boundaries, even with one implementation. Don't trade away resource constraints or add avoidable runtime work for a smaller diff.
+Readability, correctness and safety are hard constraints. No compressed names, nested ternaries, clever chains, type/macro tricks or hidden effects to save lines. Write single-use logic inline at its one call site; a named local value or a one-line comment carries the meaning a helper name would. A new function earns its place with a second real caller or a real ownership, trust, lifecycle, compatibility or required swappability boundary; keep those boundaries even with one implementation. Don't trade away resource constraints or add avoidable runtime work for a smaller diff.
 
 ## Prove the actual change
 

@@ -1,11 +1,19 @@
 // generated-by: numen-sync
 import { statSync } from "node:fs";
-import type { ExtensionAPI, ToolCallEventResult } from "@oh-my-pi/pi-coding-agent";
+import { basename } from "node:path";
+import type { ExtensionAPI, ExtensionContext, ToolCallEventResult } from "@oh-my-pi/pi-coding-agent";
 import { isToolCallEventType } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { resolveToCwd } from "@oh-my-pi/pi-coding-agent/tools/path-utils";
 import { lexShellCommand, tokenizeShellSegments } from "@oh-my-pi/pi-coding-agent/tools/shell-tokenize";
 
 type Guard = "voice-lint" | "pr-template-check";
+
+const shellPrefix = /^(?:if|then|elif|else|do|while|until|[!{]|[A-Za-z_][A-Za-z0-9_]*\+?=.*)$/;
+const gitValueOption = /^(?:-C|-c|--git-dir|--work-tree|--namespace|--config-env)$/;
+const jjValueOption = /^(?:-R|--repository|--at-op(?:eration)?|--color|--config|--config-file|--config-toml)$/;
+const envValueOption = /^(?:-a|-u|-C|--argv0|--unset|--chdir|--env0-from)$/;
+const timeoutValueOption = /^(?:-s|-k|--signal|--kill-after)$/;
+const timeValueOption = /^(?:-f|-o|--format|--output)$/;
 
 function hasDynamicShell(command: string): boolean {
 	let single = false;
@@ -24,7 +32,7 @@ function hasDynamicShell(command: string): boolean {
 function matchingInput(command: string): string {
 	// Heredoc bodies are arguments, not subcommands; unquoted bodies can expand.
 	const withoutBodies = command.replace(
-		/(<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2[^\n]*\n)([\s\S]*?)^\t*\3[ \t]*(?:\n|$)/gm,
+		/(<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_-]*)\2[^\n]*\n)([\s\S]*?)^\t*\3[ \t]*(?:\n|$)/gm,
 		(_match, header: string, quote: string, _delimiter: string, body: string) =>
 			header + (!quote && hasDynamicShell(body) ? "$HEREDOC_EXPANSION\n" : ""),
 	);
@@ -50,10 +58,108 @@ function matchingInput(command: string): string {
 	return result;
 }
 
+function skipGlobalOptions(words: string[], index: number, takesValue: RegExp): number {
+	while (words[index]?.startsWith("-")) {
+		const option = words[index++];
+		if (option === "--") break;
+		if (takesValue.test(option)) index++;
+	}
+	return index;
+}
+
+function pushCommandIndex(words: string[]): number {
+	let index = 0;
+	while (index < words.length) {
+		const word = words[index];
+		if (shellPrefix.test(word)) {
+			index++;
+			continue;
+		}
+		switch (basename(word)) {
+			case "command":
+			case "exec":
+			case "nohup":
+				index += words[index + 1] === "--" ? 2 : 1;
+				break;
+			case "env":
+				index = skipGlobalOptions(words, index + 1, envValueOption);
+				break;
+			case "time":
+				index = skipGlobalOptions(words, index + 1, timeValueOption);
+				break;
+			case "timeout":
+				index = skipGlobalOptions(words, index + 1, timeoutValueOption) + 1;
+				break;
+			case "mise": {
+				if (!["exec", "x"].includes(words[index + 1])) return index;
+				const separator = words.indexOf("--", index + 2);
+				if (separator < 0) return index;
+				index = separator + 1;
+				break;
+			}
+			default:
+				return index;
+		}
+	}
+	return index;
+}
+
+function isPlainDryRun(words: string[], start: number, git: boolean): boolean {
+	let dryRun = false;
+	for (let index = start; index < words.length; index++) {
+		const word = words[index];
+		if (word === "--") break;
+		if (/[*?[\]{}~<>]/.test(word)) return false;
+		if (word === "--dry-run" || (git && word === "-n")) {
+			dryRun = true;
+		} else if (!git && /^(?:-b|--bookmark|--remote)$/.test(word)) {
+			// A flag-looking value could consume --dry-run instead of enabling it.
+			if (!words[index + 1] || words[index + 1].startsWith("-")) return false;
+		} else if (word.startsWith("-")) {
+			// Do not exempt unknown options, combined flags, or --no-dry-run.
+			return false;
+		}
+	}
+	return dryRun;
+}
+
+function isPush(words: string[], allowDryRun: boolean): boolean {
+	const index = pushCommandIndex(words);
+	const binary = basename(words[index] ?? "");
+	let args = index + 1;
+	if (binary === "git") {
+		args = skipGlobalOptions(words, args, gitValueOption);
+	} else if (binary === "jj") {
+		args = skipGlobalOptions(words, args, jjValueOption);
+		if (words[args] !== "git") return false;
+		args = skipGlobalOptions(words, args + 1, jjValueOption);
+	} else if (binary !== "git-push") {
+		return false;
+	}
+	if (binary !== "git-push" && words[args++] !== "push") return false;
+	return !allowDryRun || !isPlainDryRun(words, args, binary !== "jj");
+}
+
+function countPushes(command: string): number {
+	// Check literal command positions, not quoted arguments or heredoc bodies.
+	// Keep empty argv words: e.g. `git -C '' push` takes an empty path argument.
+	// Expansions can introduce options that were not present in the literal input.
+	const allowDryRun = !/[$`]/.test(command);
+	const words: string[] = [];
+	let count = 0;
+	for (const token of lexShellCommand(command)) {
+		if (token.kind === "word") words.push(token.value);
+		else if (/[\n;&|()]/.test(token.raw) && words.length) {
+			if (isPush(words, allowDryRun)) count++;
+			words.length = 0;
+		}
+	}
+	return count + Number(isPush(words, allowDryRun));
+}
+
 function matchingGuards(command: string): Guard[] {
 	// Claude's Bash(...) filters check subcommands and strip leading assignments.
 	// Dynamic shell forms fall through to the scripts, which inspect the full input.
-	command = matchingInput(command);
 	if (hasDynamicShell(command)) return ["voice-lint", "pr-template-check"];
 	let voice = false;
 	let template = false;
@@ -223,44 +329,70 @@ function retrievalReplacement(command: string, cwd: string): string | undefined 
 	if (replacement) return `Plain shell retrieval is blocked. Use OMP's structured tools instead:\n${replacement}`;
 }
 
+async function confirmPushes(
+	ctx: ExtensionContext, count: number, invocation: string,
+): Promise<ToolCallEventResult | undefined> {
+	if (!ctx.hasUI) return { block: true, reason: "Push blocked: interactive confirmation is required." };
+	for (let index = 1; index <= count; index++) {
+		const title = count > 1 ? `Allow push ${index} of ${count}?` : "Allow this push?";
+		// OMP suspends the handler deadline while waiting for the operator. Do not
+		// set a dialog timeout: the TUI would select the highlighted answer.
+		try {
+			if (await ctx.ui.confirm(title, invocation, { initialIndex: 1 }) === true) continue;
+		} catch {
+			return { block: true, reason: "Push blocked: interactive confirmation failed." };
+		}
+		return { block: true, reason: "Push blocked: no affirmative confirmation was received." };
+	}
+}
+
+async function runPublishingGuards(
+	pi: ExtensionAPI, cwd: string, command: string, guards: Guard[],
+): Promise<ToolCallEventResult | undefined> {
+	if (!guards.length) return;
+	const input = new Blob([JSON.stringify({ tool_input: { command } })]);
+	const reasons = await Promise.all(guards.map(async guard => {
+		const recovery = guard === "voice-lint"
+			? "Restore voice-lint on PATH and fix any hook failure before publishing."
+			: "Restore pr-template-check on PATH; PR_TEMPLATE_CHECK=off is the script's escape hatch once it can run.";
+		try {
+			const run = Bun.spawn([guard, "--hook"], {
+				cwd, env: process.env, stdin: input, stdout: "ignore", stderr: "pipe",
+				// Leave room for the result inside OMP's 30s tool_call deadline.
+				timeout: 25_000,
+			});
+			const [exit, stderr] = await Promise.all([run.exited, new Response(run.stderr).text()]);
+			if (run.signalCode !== null) {
+				return `${guard} --hook did not finish (${run.signalCode}). ${recovery}`;
+			}
+			if (exit === 2) return stderr.trim() || `${guard} --hook blocked the call (exit 2).`;
+			if (exit !== 0) {
+				const failure = `${guard} --hook exited ${exit} (non-blocking): ${stderr.trim() || "no stderr"}`;
+				pi.sendMessage({ customType: "numen-bash-guards", content: failure, display: true }, { deliverAs: "nextTurn" });
+			}
+			return undefined;
+		} catch (error) {
+			return `${guard} --hook could not run: ${error instanceof Error ? error.message : String(error)}. ${recovery}`;
+		}
+	}));
+	const blocked = reasons.filter((reason): reason is string => reason !== undefined);
+	return blocked.length ? { block: true, reason: blocked.join("\n\n") } : undefined;
+}
+
 export default function numenBashGuards(pi: ExtensionAPI): void {
 	pi.on("tool_call", async (event, ctx): Promise<ToolCallEventResult | undefined> => {
 		if (!isToolCallEventType("bash", event)) return;
-		const cwd = resolveToCwd(event.input.cwd ?? ".", ctx.cwd);
+		const cwd = "cwd" in event.input && typeof event.input.cwd === "string"
+			? resolveToCwd(event.input.cwd, ctx.cwd) : ctx.cwd;
 		const replacement = retrievalReplacement(event.input.command, cwd);
 		if (replacement) return {
 			block: true,
 			reason: `${replacement}\nResolve relative paths from ${cwd}.`,
 		};
-		const guards = matchingGuards(event.input.command);
-		if (!guards.length) return;
-		const input = new Blob([JSON.stringify({ tool_input: { command: event.input.command } })]);
-		const reasons = await Promise.all(guards.map(async guard => {
-			const recovery = guard === "voice-lint"
-				? "Restore voice-lint on PATH and fix any hook failure before publishing."
-				: "Restore pr-template-check on PATH; PR_TEMPLATE_CHECK=off is the script's escape hatch once it can run.";
-			try {
-				const cwd = event.input.cwd ? resolveToCwd(event.input.cwd, ctx.cwd) : ctx.cwd;
-				const run = Bun.spawn([guard, "--hook"], {
-					cwd, env: process.env, stdin: input, stdout: "ignore", stderr: "pipe",
-					// Leave room for the result inside OMP's 30s tool_call deadline.
-					timeout: 25_000,
-				});
-				const [exit, stderr] = await Promise.all([run.exited, new Response(run.stderr).text()]);
-				if (run.signalCode !== null) {
-					return `${guard} --hook did not finish (${run.signalCode}). ${recovery}`;
-				}
-				if (exit === 2) return stderr.trim() || `${guard} --hook blocked the call (exit 2).`;
-				if (exit !== 0) {
-					const failure = `${guard} --hook exited ${exit} (non-blocking): ${stderr.trim() || "no stderr"}`;
-					pi.sendMessage({ customType: "numen-bash-guards", content: failure, display: true }, { deliverAs: "nextTurn" });
-				}
-				return undefined;
-			} catch (error) {
-				return `${guard} --hook could not run: ${error instanceof Error ? error.message : String(error)}. ${recovery}`;
-			}
-		}));
-		const blocked = reasons.filter((reason): reason is string => reason !== undefined);
-		return blocked.length ? { block: true, reason: blocked.join("\n\n") } : undefined;
+		const command = matchingInput(event.input.command);
+		const blocked = await runPublishingGuards(pi, cwd, event.input.command, matchingGuards(command));
+		if (blocked) return blocked;
+		const pushes = countPushes(command);
+		if (pushes) return confirmPushes(ctx, pushes, `Working directory: ${cwd}\n\n${event.input.command}`);
 	});
 }

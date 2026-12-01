@@ -1,6 +1,6 @@
 # /jj-pr-flow
 
-Commit, branch, prepare, or review changes in a jj (Jujutsu) repo, and open PRs correctly. Use whenever the user says "commit this", "review this PR/branch", "what changed on this branch", or asks in any wording to prep, open, raise, draft, or create a PR (including a draft PR) for a branch. REQUIRED before any `gh pr create` or `gh pr edit`. PR bodies must use the repo's template and PR titles must use the ticket-prefix convention, and both are hook-enforced, so a PR drafted without this skill gets blocked. Covers the jj diff review flow, the shared LOKE org template, [TICKET-123] title prefixes, and push/PR approval boundaries.
+Commit, branch, prepare or review changes in a jj (Jujutsu) repo, open PRs, or publish a named OMP push batch. Read before any `gh pr create` or `gh pr edit`. Covers jj diff review, PR templates and ticket prefixes, and push/PR approval boundaries.
 
 # jj Commit / Branch / PR Flow
 
@@ -16,10 +16,16 @@ Detect: `.jj/` exists means a jj repo (never use mutating git commands). No `.jj
 - Full branch diff: `jj diff -r main..@` (or `jj diff --from main --to @`). Per-commit: `jj log -r main..@` then `jj diff -r <change-id>`.
 - When asked to "save the review": write findings to `review.md` in the repo root, ordered most-severe-first, each with file:line and a concrete failure scenario.
 
+## Pushing
+- One-off: require the user's explicit request in the current turn. Run `jj git push --remote <remote> --bookmark <name>` in a jj repo. In OMP use direct Bash in the interactive parent and let the user confirm the call.
+- Batch: for “fix these three PRs and push each when ready,” the interactive OMP parent calls `request_push_batch` with 2 to 8 unique rows (`task`, `workspace`, `remote`, `bookmark`). Use absolute canonical JJ workspace roots and a configured remote with one push URL: `https://HOST/PATH`, `ssh://[USER@]HOST[:PORT]/PATH`, or `[USER@]HOST:PATH`. HTTPS does not follow redirects; embedded HTTP credentials, query strings, fragments, local paths and remote helpers are not supported. The TUI shows one target per page; only the final **Approve all N pushes** grants approval.
+- After a task passes its checks, call `push_batch_entry` for that row. Native JJ can only create or fast-forward the branch matching the pinned bookmark, with an exact remote lease. The tool rechecks the workspace, repository and push URL before dispatch; out-of-band config edits can still race that check. Each push attempt spends the entry, even on failure. Rewrites, deletions and unsupported or changed configurations need separately authorized one-off confirmation; retries and new tasks need fresh approval. Batch approval grants no Bash push.
+- Call `close_push_batch` if work finishes with unused entries or the user withdraws permission in chat. The user can also drop unused entries directly with `/revoke-push-batch`. Authorization never passes to a worker, another session or another batch, and does not cover PR creation, edits or merging.
+
 ## Creating a PR (ONLY when the user asked for a PR in the current turn)
-Pushing/PR-creating without an in-turn request is forbidden (global Hard Boundaries, prior approval never carries over).
-1. Ensure a bookmark points at the head: `jj bookmark set <name> -r @-`.
-2. `jj git push --bookmark <name> --allow-new`.
+Preparing a PR means drafting locally. Opening one authorizes PR creation, not a push. Treat a draft PR on GitHub as a remote write too.
+1. Identify the intended head and bookmark. Use a read-only lookup to check whether the remote bookmark already points at that head.
+2. If the remote head is current, skip the push. If it is missing or stale, ask before pushing unless the push is separately authorized under **Pushing**. If authorized, set the local bookmark if needed and follow that workflow.
 3. Run `pr-prep`. It resolves repo, org, bookmark, ticket ids, the correct
    template, any existing PR, and writes a body draft with the ticket placeholder
    already filled. Don't rediscover any of that by hand, and don't write a body

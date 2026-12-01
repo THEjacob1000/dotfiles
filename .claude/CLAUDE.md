@@ -78,15 +78,22 @@ turn: minimize payload. Open files only after the map names them.
   filesets). A bare commit sweeps every pending change, including other agents'.
 - Run the applicable lint, typecheck and tests before committing; fix failures introduced by the task. Report known pre-existing failures or unrelated check findings without claiming a green gate, but don't use them to leave completed, verified work uncommitted locally. Local commits don't authorize a push or merge.
 
-## Hard boundaries (never violate without explicit user approval in the current turn)
-- Never run `jj git push`, `git push`, or any command that writes to a remote.
-- Never run `gh pr create`, `gh pr merge`, or any `gh`/API command that mutates
-  remote state.
-- "Explicit approval" means the user said push/PR/merge in *this* turn. Prior
-  approval does not carry over.
+## Hard boundaries for remote writes
+- Remote writes require explicit user approval for the specific action in the
+  current turn. A request to commit, finish, prepare a PR, open a PR or merge is
+  not permission to push. A push request is not permission to create, edit or
+  merge a PR. Otherwise stop at local completion.
+- The only carryover is an interactively approved OMP push batch for explicitly
+  requested, named tasks. It covers one push attempt to one confirmed destination
+  per task, ends at batch completion or revocation, and cannot be inherited or
+  expanded. Follow `jj-pr-flow` for the batch workflow; repository restrictions
+  still apply.
+- In OMP, only the interactive parent may push. Use a direct Bash call and its
+  one-off confirmation, or the dedicated batch tool for an exact approved entry.
+  Do not delegate or bypass either approval through eval, scripts or another tool.
 - Applies to every agent and loop (executor, orchestrator, autopilot, ralph,
   ultrawork, team, child agents) and overrides any "verify before claiming
-  completion" protocol. Stop before remote publication; for `cowork`, land on the repository's configured target (feature bookmark by default; local main only where the repo opts in) and finish cleanup.
+  completion" protocol. `cowork` lands on the repository's configured target (feature bookmark by default; local main only where the repo opts in) and finishes cleanup without remote publication.
 - If a workflow seems to require a push to verify, stop and ask.
 
 ## Code quality
@@ -180,7 +187,7 @@ Code and doc comments, PR titles and descriptions, commit messages, PR review
 comments and replies to reviewers and bots, issue comments: load the
 `write-as-jacob` skill BEFORE drafting, every time, without being asked (child
 brief excerpts satisfy this load). It is the voice spec; this file does not restate it.
-- Any commit, PR open/edit or PR review: load `jj-pr-flow` first, every time; children use brief excerpts.
+- Any commit, PR open/edit or review, or OMP push batch: load `jj-pr-flow` first; children use brief excerpts.
 - These rules override PR formats supplied by any skill or command.
   A repository PR template still wins; fill only the sections that apply.
 - Reviewing a PR and leaving inline comments: the `pr-review-inline` skill.
@@ -288,4 +295,19 @@ Whom to delegate to:
 - A red build or typecheck with a mechanical fix → `build-resolver` on sonnet.
 - Feature work → the closest installed specialist agent; fan out on multi-domain
   tasks and synthesize their reports.
+
+## AWS credentials: `mac-aws`
+AWS SSO logins live on Jacob's MacBook. `mac-aws [sso-session...]` (on PATH,
+works from Bash) copies those IAM Identity Center sessions over Tailscale SSH into
+`~/.aws/sso/cache`; the local CLI and SDKs then refresh tokens and mint role
+credentials themselves until the SSO session ends.
+- On `Token for <session> does not exist`, an expired-token error or a refresh
+  failure, run `mac-aws` (default `LokeTools`; e.g. `mac-aws LokeAddonsAU`) and
+  retry. Never run `aws sso login` here: it needs a browser.
+- Select accounts with `--profile`/`AWS_PROFILE` from `~/.aws/config` (`default`
+  is LokeTools, 032281018513). Don't export `AWS_ACCESS_KEY_ID` and friends: they
+  override the profile and expire within the hour.
+- If `mac-aws` reports no refreshable session, ask Jacob to run
+  `aws sso login --sso-session <session>` on the Mac. Credentials grant reads, not
+  authority: AWS mutations still need his explicit approval.
 <!-- numen:sync:end -->

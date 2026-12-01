@@ -104,7 +104,7 @@ compaction:
     anthropic/claude-fable-5-2: 450000
     openai-codex/gpt-6.1-sol: 200000
     openai-codex/gpt-6.2-sol: 200000
-  thresholdTokens: 100000
+  thresholdTokens: 200000
   modelThresholdsEnabled: true
 advisor:
   enabled: true
