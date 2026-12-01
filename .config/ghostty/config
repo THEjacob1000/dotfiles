@@ -24,5 +24,8 @@ keybind = shift+enter=text:\x1b\r
 # Send the conventional erase-word control byte without conflating it with Ctrl+h.
 keybind = ctrl+backspace=text:\x17
 
+# io_uring waits count as iowait, so idle Ghostty showed ~60% IO pressure with the disks idle.
+async-backend = epoll
+
 # Machine-local overrides. `?` = optional, no error when absent.
 config-file = ?config.local
