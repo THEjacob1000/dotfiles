@@ -1,7 +1,5 @@
 # Functions, classes and language features
 
-Google Python Style Guide excerpts from the pinned source. Each policy includes its rationale, decisions and examples. Links inside excerpts lead to the pinned upstream page.
-
 - [2.6 Nested/Local/Inner Classes and Functions](../sections/2-6-nested-classes-functions.md)
 - [2.10 Lambda Functions](../sections/2-10-lambdas.md)
 - [2.12 Default Argument Values](../sections/2-12-default-arguments.md)

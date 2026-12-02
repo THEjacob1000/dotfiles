@@ -21,7 +21,7 @@ Use the exact candidate, acceptance criteria and applicable contract and policy 
 ## Boundaries
 
 - **Input validation** at the boundary, not deep inside. Reject rather than sanitise where the format allows it. Check the whole address, not the parts: splitting a host and port and validating each separately passes things the combined form would reject.
-- **Injection**: SQL, shell, path traversal, template, header, log. Any string interpolation reaching an interpreter is a finding.
+- **Injection:** trace what can change interpretation at SQL, shell, template, path, header and log boundaries. Treat interpolation into an interpreter as a finding unless trusted construction of every interpolated value is shown; require binding, validation or encoding appropriate to the boundary.
 - **Deserialisation** of untrusted data without size and depth limits.
 - **SSRF**: an outbound request to a URL derived from input, DNS rebinding between check and connect, redirects followed past the allow-list check.
 - **Allow-list matching**: case folding done with a Unicode-aware lowercase can map distinct characters together. Fold ASCII-only, and do it identically at load time and at query time.
@@ -44,7 +44,7 @@ Use the exact candidate, acceptance criteria and applicable contract and policy 
 
 ## Evidence rules
 
-- A green security test proves nothing until you know how it fails. If you cannot name the mutation that turns it red, treat the control as unverified and say so.
+- For each control, identify the unauthorized action the evidence would catch and how failure would appear. Accept evidence from actual enforcement; name any control whose evidence can't distinguish denial from an ineffective check.
 - Measured presence is not proof of absence. `cmd | grep` turns a permission-denied read into a clean-looking negative.
 - An untrusted signal may only ever add to a trusted set, never remove from one.
 

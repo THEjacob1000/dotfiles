@@ -1,6 +1,4 @@
-# correctness
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Correctness (supplementary)
 
 Community reference: [dependability](../rust-api-guidelines/src/dependability.md). Read only the relevant sections and compatible Microsoft additions below.
 

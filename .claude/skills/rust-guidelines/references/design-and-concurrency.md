@@ -1,14 +1,14 @@
 # Design and concurrency
 
-Use this local policy when changing Rust ownership, API shape or execution. Preserve repository architecture, public contracts, MSRV and supported targets. Read the relevant [Google sections](topics/google.md); use supplementary advice only where compatible. A cleanup should remove a concrete cost for a real caller, not recreate another language's framework in Rust.
+Use this policy when changing Rust ownership, API shape or execution. Preserve repository architecture, public contracts, MSRV and supported targets. A cleanup should remove a concrete cost for a real caller.
 
 ## Checked invariants and API shape
 
 Prefer exhaustive enums and directly constructible structs where the API permits them. Add `#[non_exhaustive]` only for an explicit API-evolution requirement, not Google's cross-team defaults. Respect published contracts and foreign non-exhaustive types.
 
-Make meaningful invariants compiler-enforced through checked types, private fields and consuming transitions. Constructors, deserialization, mutation, `Default` and `Clone` must preserve them. Numeric invariants can justify checked public types despite M-STRONG-TYPES; external permission and liveness still require runtime checks.
+Use a checked type or consuming transition to prevent a plausible mix-up, express required ordering or remove repeated checks. For a single local check, validate at the operation. Keep dynamic facts such as permissions and liveness checked at use.
 
-Test the enforcing boundary. Pair compile-fail coverage with valid compiling use for type guarantees; test deserialization and external effects separately. Mocks and compilation do not establish production protocol or authorization behaviour.
+Verify construction, decoding and mutation preserve the invariant. Use focused negative and positive compile witnesses when a compiler guarantee justifies removing a guard or changing public construction; verify decoding and effects independently.
 
 ## Model the operation, not the plumbing
 
@@ -43,7 +43,7 @@ Keep child work attached to an owner that observes completion and failure. Prefe
 
 Name the cancellation/shutdown contract: what stops admission, what signals cancellation, what drains or is abandoned, who observes panics/errors, and when resources are released. Dropping a future or handle does not universally stop a task; APIs differ. In particular, cancelling an await or timing out `spawn_blocking` does not stop work that has started. Capacity permits and resource guards must remain owned by the underlying work until it actually finishes. Bound cooperative operations or supervise and reap child processes where their contract permits it; a timeout around the waiter alone is not a resource bound.
 
-In Tokio, use an owned `JoinSet`, retained awaited handles, or a `TaskTracker` with separate outcome collection; waiting for tracked tasks alone does not inspect their errors. Carry one `Instant` deadline through `timeout_at` calls, and check a cancellation token inside `spawn_blocking` loops.
+In Tokio, use an owned `JoinSet`, retained awaited handles, or a `TaskTracker` with separate outcome collection. Carry one `Instant` deadline through relevant awaits, including shutdown; timeouts cannot preempt non-yielding work. Check a cancellation token inside `spawn_blocking` loops.
 
 These design guidelines do not replace the pinned dependency's API documentation, especially for cancellation and unsafe contracts.
 

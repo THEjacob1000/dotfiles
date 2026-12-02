@@ -10,7 +10,7 @@ Use Google's Python Style Guide as the default style reference. User instruction
 
 ## Load only what the task needs
 
-Resolve links relative to this skill's installed directory. Pick the relevant topic, read its short index, then read only the policies needed for the decision. Each excerpt retains the policy's rationale, decisions and examples together. Reuse guidance already in context; don't load the whole guide or every index by default.
+For a concrete decision, choose the matching topic and read the excerpt that answers it. Resolve links from the installed skill directory.
 
 | Task | Index |
 | --- | --- |
@@ -26,7 +26,5 @@ Resolve links relative to this skill's installed directory. Pick the relevant to
 Cross-references inside excerpts point to pinned upstream pages. For another policy, search the local topic indexes for its heading and read that excerpt. Normal guideline lookup works offline.
 
 The excerpts retain Google's guidance and examples. Google-internal tools, packages and processes are context, not requirements for the target repository. Use its configured formatter, linter, type checker, dependency workflow and verification commands; don't add a tool or dependency merely because an example names it. Check supported Python versions before applying version-sensitive examples.
-
-In review, distinguish a correctness defect from a style preference and connect the guidance to the concrete change. Use `code-golf` for simplification and proof rules, and `code-refinement` for a staged sweep.
 
 The pinned original, source hashes and license live in [upstream.json](references/google/upstream.json) and [LICENSE](references/google/LICENSE). Read the original only when auditing or updating the excerpts.

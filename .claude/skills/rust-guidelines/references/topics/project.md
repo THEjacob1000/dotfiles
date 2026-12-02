@@ -1,6 +1,4 @@
-# project
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Project (supplementary)
 
 Respect the repository's crate layout; flat-folder guidance is not a mandate to reorganize an existing layered workspace. Add a crate only for a coherent ownership, dependency, release or measured build boundary.
 

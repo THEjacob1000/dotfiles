@@ -1,7 +1,5 @@
 # concurrency
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [Goroutine lifetimes](../sections/decisions-goroutine-lifetimes.md)
 - [Synchronous functions](../sections/decisions-synchronous-functions.md)
 - [Contexts](../sections/decisions-contexts.md)

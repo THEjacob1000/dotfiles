@@ -1,7 +1,5 @@
 # Upstream sources
 
-Use [Google](google.md) first, subject to local policy and Rust safety. These sources supplement it.
-
 - Google style and API decisions: use the [bounded section index](google.md).
 - API design and known `C-*` IDs: [checklist](../rust-api-guidelines/src/checklist.md). Find the ID's reference definition, then read that local chapter and section. [Contents](../rust-api-guidelines/src/SUMMARY.md) lists every chapter.
 - Formatting and syntax layout: [Style Guide contents](../rust-style-guide/src/doc/style-guide/src/SUMMARY.md). Use the repository's rustfmt configuration; consult the relevant chapter for choices formatting does not settle.

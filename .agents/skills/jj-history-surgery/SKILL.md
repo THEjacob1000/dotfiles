@@ -17,7 +17,7 @@ jj diff -r <change-id>     # one change
 jj st                      # what's loose in the working copy
 ```
 
-Work in change ids (the stable `qtvxyz` letters), not commit hashes. A change id survives every rewrite below; a hash does not.
+Use change IDs for revisions that survive rewrites. After a split, squash or abandon, check which IDs remain and which are new.
 
 ## Putting loose work into the right commit
 
@@ -32,7 +32,7 @@ When absorb can't tell, be explicit:
 
 ```sh
 jj squash --into <rev>              # working copy into a specific change
-jj squash -r <from> --into <to>     # one change into another
+jj squash --from <from> --into <to> # one change into another
 jj squash -i --into <rev>           # pick hunks interactively
 jj squash <path>... --into <rev>    # only these files
 ```
@@ -58,9 +58,9 @@ Conflicts are recorded in the commits rather than blocking the command, so a reb
 
 ## "Why are these commits immutable"
 
-jj refuses to rewrite anything in `immutable_heads()`, which by default is `trunk()` and its ancestors plus tags. Getting that error means the commits are already on the trunk bookmark or on a remote.
+jj protects `immutable_heads()`, their ancestors and the root. On an immutable error, read `jj help -k revsets` and inspect the configured alias; immutability alone doesn't prove publication.
 
-That is a signal, not an obstacle to route around. If it is genuinely local-only history that jj is being conservative about, the config knob is `revset-aliases."immutable_heads()"` in `~/.config/jj/config.toml`. If it is on a remote, stop: rewriting it means a force push, which is a hard boundary. Say so and let Jacob decide.
+Check ownership and publication. Changing the immutability policy or rewriting published history requires Jacob's separate approval; neither authorizes a push.
 
 ## Undo
 

@@ -44,9 +44,8 @@ gh api repos/<owner>/<repo>/pulls/<n>/reviews --input /tmp/review.json --jq '.id
 - No `body` on the review itself. A pending review with a top-level body reads as a summary, and Jacob wants the substance inline.
 
 ## Replying to existing threads
-- Reply only to answer a question, disagree, or say you did something different. Never to announce a fix. Resolve those instead.
-- Reply inline on the thread (`gh api repos/<o>/<r>/pulls/<n>/comments -f in_reply_to=<id>`), never as a new top-level comment.
-- Bot findings (CodeRabbit etc): verify each against current code first, fix what's still valid, and give a one-line reason for each one you skip. See **coderabbit-resolve**.
+- With explicit current-turn approval, use the reply endpoint in `coderabbit-resolve` to answer, disagree, or explain a different fix in the original thread.
+- Follow `coderabbit-resolve` for bot findings. For other threads, resolve fixes without a reply only when authorized to resolve.
 
 ## Re-review
-Diff what changed since your last review (`gh pr diff <n> --patch` against the reviewed sha) and read the replies to your comments. Only comment on new code and unresolved findings. Two rounds is the cap: if findings survive that, list them to Jacob and stop.
+Compare the exact reviewed and current heads (`jj diff --from <reviewed-head> --to <current-head>`), read replies, and follow the doctrine's re-review rules. If the PR was rebased since review, that diff includes upstream changes, so limit it to the PR's files. Use the full PR diff for inline anchors, not as an interdiff. Report if the reviewed head is unavailable.

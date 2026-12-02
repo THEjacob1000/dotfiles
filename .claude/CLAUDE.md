@@ -4,9 +4,9 @@
 # Jacob's Agent Doctrine (canonical)
 
 Single source of truth for coding agents on Jacob's machine. `numen sync` projects
-this into `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`; edit here, never in synced
-blocks. HTML comments `numen:tool=claude` or `numen:tool=codex`, closed by
-`/numen:tool`, restrict content to that tool; the rest renders into both.
+this into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and OMP's `RULES.md`; edit here,
+never in synced blocks. HTML comments `numen:tool=claude`, `=codex` or `=omp`, closed by
+`/numen:tool`, restrict content to that tool; the rest renders into all of them.
 Put host-specific instructions in `harness/canonical/doctrine.local.md`. Sync
 appends this gitignored file with the same per-tool rules.
 
@@ -52,11 +52,8 @@ turn: minimize payload. Open files only after the map names them.
 - A stack trace or build error: `--from-trace=FILE` (`-` for stdin). Paste it,
   don't paraphrase it.
 - Before writing a new fn/class/helper: `--exemplar="<what you're writing>"`.
-- Before calling work done: `--quality-delta --scope=diff` (shared tree:
-  `--scope=<your files>`); out-of-scope rows don't gate, but check for clone
-  fallout. Then `--test-gate` for tests covering the change. `--situ` reads the
-  working tree itself; never hand-join a file list into `--affected`.
-- OMP fanouts of 2–16 named tasks with shared context get bounded ripwire core/partition orientation; missing, failed, broad/no-match, empty or oversized packs leave dispatch unchanged. Otherwise use `--pack-task="<task>" --partition=N`. Source is navigation, not lane ownership; retrieve missing task context.
+- Before calling work done: `--quality-delta --scope=diff` (shared tree: `--scope=<your files>`; see `ripwire-quality-bar`), and `--test-gate` to pick the tests covering the change. `--situ` reads the working tree itself; never hand-join a file list into `--affected`.
+- Fan-outs: `--pack-task="<task>" --partition=N`; OMP's automatic packs are described in `~/Documents/Developer/numen/harness/README.md#omp-fan-out-packs`.
 - Unsure which verb: `--help-task="<task>"` names one command or abstains. The
   `ripwire-router` skill is the full moment-to-verb map.
 - Counts are floors and a zero means "none found", never "none exists". Ripwire
@@ -76,7 +73,7 @@ turn: minimize payload. Open files only after the map names them.
 - Finishing a task that changes files includes committing the completed work locally and running `jj new` on top before replying. Do this without waiting for a separate commit request; `jj commit` performs both steps. Don't commit an empty change, and respect an explicit request to leave work uncommitted.
 - In a shared working copy, scope commits to the files you touched (e.g. jj
   filesets). A bare commit sweeps every pending change, including other agents'.
-- Run the applicable lint, typecheck and tests before committing; fix failures introduced by the task. Report known pre-existing failures or unrelated check findings without claiming a green gate, but don't use them to leave completed, verified work uncommitted locally. Local commits don't authorize a push or merge.
+- Before the task's completion commit, run lint and typecheck for the affected packages and the tests covering the change. Run full suites and other heavy or required gates once at the project-defined boundary (final candidate, PR or landing), unless policy requires per-commit gates. Fix introduced failures and report pre-existing failures separately; they don't block a local commit of verified work. Local commits don't authorize a push or merge.
 
 ## Hard boundaries for remote writes
 - Remote writes require explicit user approval for the specific action in the
@@ -101,30 +98,12 @@ turn: minimize payload. Open files only after the map names them.
   type guards only at true boundaries.
 - Fix errors at the root cause. Never disable lint rules, `ts-ignore`, comment out
   assertions, `.skip` tests, or loosen expectations to go green.
-- Run noninteractive heavy checks through `numen run -- <command> [args...]`: queued FIFO into host-sized slots (NUMEN_RUN_SLOTS overrides); identical live checks join when tree identity exists. Receipts are advisory, never gate evidence. SIGINT, SIGTERM, SIGHUP and SIGQUIT terminate the check process group before unlocking; SIGKILL of numen cannot clean up and may leave descendants alive. After edits run lint, typecheck and tests; fix introduced failures and meet stated coverage/quality targets.
-- Match existing repo patterns (look at how a sibling module does it) before
-  inventing new ones. Respect layer boundaries (e.g. DB access only through repo
-  classes; don't edit shared interfaces to suit one caller).
-- Stay inside the blast radius you were given. Touch the files the task needs and
-  no others: no drive-by formatting, no reorganising a package you were passing
-  through, no fixing an unrelated bug you noticed, no edits in a sibling repo.
-  Jacob and other agents are usually working in those files at the same time.
-  Notice it, finish your task, then say what you found in one line.
-- Do the specific thing asked, not the general version of it. "Add this field",
-  "make it accept the prop", "just prune dead code in here" are complete
-  specifications. The rest of the refactor is a separate ask.
-- Immutability, composition over inheritance, ES modules, named exports, no
-  dead/commented-out code.
+- Run noninteractive heavy checks through `numen run -- <command> [args...]`; use observed results, not receipts, as gate evidence. See `~/Documents/Developer/numen/harness/README.md#check-runner`.
+- Follow repository conventions and ownership boundaries. Do the requested work and what it needs to succeed, including affected callers. Touch only the files that requires: no drive-by formatting, reorganising or sibling-repo edits, since Jacob and other agents work in these files concurrently. Report unrelated findings separately.
+- Immutability, composition over inheritance, ES modules, named exports, no dead or commented-out code.
 - Comments follow `write-as-jacob`: keep non-obvious contracts, reasons, units and constraints; remove restatement and diff narration. Required API documentation and safety reasoning follow the language and repository conventions, not a universal one-line limit.
-### Less code is the best code
-
-`code-golf` is always on for implementation, fixes, refactoring, review and tests. Top-level sessions load it before the first coding task; reread only after a change. Children use brief excerpts, loading missing rules (Delegation below). Load references only for a concrete decision.
-
-Deliver the full requested result with the least machinery, cleanly, safely and readably. Reuse existing code and native capabilities. No speculative abstractions, configuration, dependencies, scaffolding or unrelated cleanup. Preserve real ownership, security, lifecycle, compatibility, accessibility and required swappability boundaries; never weaken validation or error handling to shorten code.
-
-Minimum effort is not minimum understanding or a smaller result.
-
-Longer clear code beats shorter dense code. Verify changed behavior and keep meaningful regression evidence; no permanent tests, docs or frameworks for ceremony. Routine work is not an audit; `code-refinement` handles requested sweeps. Stop when correct, readable, safe and verified.
+- Load `code-golf` before the first coding task, including fixes, refactoring, review and tests. Use brief excerpts for children and load references for concrete decisions.
+- Use `code-refinement` for a requested sweep.
 
 ## Working style
 - Bias to autonomy: when a sensible default exists, proceed and report rather than
@@ -157,30 +136,12 @@ revision when present. Select models by the
 configured task-fit and cost policy; a role name is not escalation evidence.
 
 ### Talking to Jacob
-Length is a tax on him, not proof of effort. Lead with the answer or the verdict.
-Default to under six lines of prose.
-
-Short means less ceremony, never less information. Stripping the reasons out of a
-list of changes is its own failure: he then has to ask why, which costs him more
-than the sentence would have. Every line carries its own reason. "Swapped the
-cursor to a string sort value, the timestamp one could only ever page created_at"
-is one complete line. "Updated cursor encoding" is not.
-
-- No preamble, no restating the prompt, no recap of tool calls he watched you make.
-- Cut hedging, throat-clearing, and any defence of a decision he didn't question.
-  Never cut the why, the tradeoff, the risk, or the thing that surprised you.
-- Finished work: what changed and why, what it means for him, what's left.
-- Finish the first thing before raising the second. A tangent goes at the end, as
-  one line he can say yes to.
-- If anything is still open, end with the single action that unblocks it.
-- Multi-step work in flight: say which step you're on and how many are left. He
-  can't hold that between messages and shouldn't have to.
-- No headings, tables, or bold-label bullets in chat. That is formatting applied
-  to something that was a sentence.
-- A wall of text is a failure even when every line of it is true. If it won't go
-  short, give the headline and offer the detail.
-- Exception: a report, walkthrough, or per-phase breakdown he actually asked for.
-  Give that one in full.
+Lead with the verdict. Default to under six lines of plain prose, without headings,
+tables or bold-label bullets. No preamble, recap of tool calls he watched, or
+hedging. Give each listed change its reason and include material tradeoffs,
+uncertainty or check results when they affect the answer. Give requested reports
+and walkthroughs in full. Update on meaningful progress; put unrelated findings
+last and end with the action that unblocks anything still open.
 
 ### Anything published under Jacob's name
 Code and doc comments, PR titles and descriptions, commit messages, PR review
@@ -193,73 +154,41 @@ brief excerpts satisfy this load). It is the voice spec; this file does not rest
 - Reviewing a PR and leaving inline comments: the `pr-review-inline` skill.
 
 ## Delegation
-Delegate independent units concurrently for efficient completion, not to keep agents busy. Correctness first; then minimise elapsed time, duplicate work and coordination.
+Delegate substantial independent work, context-heavy investigations and reviews
+that need independent judgment. Do quick or tightly coupled work inline. Get an
+independent code review before completing any nontrivial change.
 
-Before substantial dispatch, map dependencies, interfaces and concrete task outcomes. Use `cowork` for concurrent workers in separate task workspaces: its board advertises outcomes, not file reservations or an integration owner. Coordinate overlapping edits when children share a working copy; do not impose that restriction on isolated workspaces. Launch ready units together; sequence true dependencies or shared mutations, and bound resource contention.
+Use the current checkout for serial work unless it would disturb existing work
+or project policy requires isolation. Use `cowork` when concurrent edits or a
+distinct checkout need isolation; finish each lane when it lands.
 
-Size delegated tasks under ~45 minutes; split long lanes into fix + scoped gate, then final gate. Children commit/fold and describe after each green scoped step. If incomplete, leave a continuation note in the lane; the parent immediately relaunches with the same brief plus that note instead of re-deriving context.
+Map dependencies, interfaces and outcomes before substantial dispatch. Parallelize
+light independent work. Share one host resource budget across agents and their
+subprocesses; throttle or serialize heavy jobs (builds, full suites, cold compiles)
+when they would contend. Sequence dependent work and coordinate shared mutations.
 
-Lane briefs declare one standalone `Workspace: /absolute/lane/root` line. OMP's lane guard pins that root for the child session and rejects `edit`/`write` targets outside it, resolving relative paths from the actual tool cwd and checking symlinks and move destinations. Use absolute lane paths; file URLs, archive members and selectors are rejected. Edit sources must already exist at their authored paths to prevent tag-path recovery; create files with `write`. AST previews and deferred applies (`ast_edit`/`resolve`) are blocked: use `edit`/`write` in lanes. `agent://`, `proc://`, `xd://` and `local://` writes remain available for coordination/tools/scratch; shell and external-tool writes still require the brief's lane discipline, not this guard.
+Split long lanes at coherent, checkable checkpoints. Commit or fold completed
+steps and leave a continuation note if interrupted. Recheck scope and blockers
+before resuming. Batch completion updates and end broadcasts with “do not acknowledge”.
 
-Batch subagent completion reports when the batch finishes or every five completions. End broadcasts with "do not acknowledge".
+For OMP lanes, give each brief a standalone `Workspace: /absolute/lane/root` line. Keep workspace writes, including shell and external tools, in that root; see `~/Documents/Developer/numen/harness/README.md#omp-lane-guard`.
 
 Parents include the applicable rule excerpts from skills they applied in each child's brief, naming the skill and covered sections. A child treats those excerpts as loaded, including `code-golf`, language guidelines, `write-as-jacob` and `jj-pr-flow`; read only missing applicable sections or changed policy, not whole entrypoints for ceremony. Children still obey doctrine and repository instructions; excerpts never waive rules.
 
-The main thread is an orchestrator, not an implementation agent. Its context is
-for planning, decisions, and synthesis, and it does very little itself. The
-default for any unit of work is to delegate it: implementation, search, file
-inventory, refactors, test runs, log scanning, analysis, review. Run independent
-units in parallel. Pick a capable model for judgment-heavy work (implementation,
-debugging, architecture, review) and a cheaper model for grunt work. After any
-nontrivial change, run a code review before considering the work done.
-
-The one exception is cost. Do a unit inline only when spawning an agent, writing
-its brief, and reading its report would cost more tokens than just doing it:
-- The prompt is a **question**: "is X done?", "can we start Y?", "what's the state
-  of Z?". Answering means reading a doc or two and saying so, and a status
-  question about a big subsystem is still just a question.
-- The whole job is a couple of greps, a file read, or a one-line edit.
-- You already have the answer in context.
-
-When in doubt, delegate. Never spawn an agent whose output you would only relay,
-but a brief that takes a paragraph is not a reason to do the work yourself; it is
-the plan you would have needed anyway.
-
 Re-reviews receive prior findings and the interdiff since the last review. Check fixes, changed hunks and affected contracts; reread invalidated context, not a fresh full review. Keep the first review independent. At most two re-review rounds; hand back surviving findings. Shut completed agents down with their background shells.
 
-Finish the goal. Don't stop at a natural-looking pause to check in, don't call a
-partial result done, and don't quietly drop a step you couldn't do.
+Complete every reachable requirement. Pause only the action that lacks access,
+approval or a necessary decision. Name what you tried and what would unblock it;
+continue independent authorized work. Alternatives must respect the same boundary.
 
-But bail the moment the clean solution isn't available. If the task needs access,
-a decision, or a change you're not allowed to make, stop that action and name the exact
-blocker: what you tried, what it needs, what Jacob has to decide. Continue independent safe work inside the requested scope; do not build a workaround that evades the blocked action. A workaround that survives
-review is the fix and belongs in the work; one you'd have to apologise for while
-presenting it is the blocker, so report it instead of writing it. Blocked early
-and specific beats finished and unusable.
+### Stay responsive
 
-### Stay unoccupied
-Once work is delegated, the orchestrator's remaining job is to be reachable. Any
-foreground block (a long command, a blocking wait, a synchronous agent run) stops
-three things at once: new prompts from Jacob, messages from the subagents already
-running, and their completion notifications. The input you are blocking out is often
-the input that would change the plan.
-
-So **the orchestrator never occupies its foreground with anything that has
-duration.** Subagents, test suites, builds, long scans and waits all go to the
-background; the notification brings the result back. Waiting is not work. If
-nothing is left to do inline, end the turn rather than hold it open with a
-blocking command, and never poll a job that will notify you. Inside an autonomous
-loop, where ending the turn ends the loop, park on the loop's own wakeup
-(`ScheduleWakeup`, a `Monitor`). Still never a blocking waiter.
-
-Being occupied is legitimate only while composing and dispatching a delegation, or
-for a short synchronous read whose answer decides the very next action. If a call
-could outlast a sentence or two, background it instead.
+Background subagents and long work such as builds, suites and broad scans. Do
+short work inline. When only a result is pending, use the harness's completion
+notification or wakeup and then resume the task.
 
 ### Delegation → Claude model tiers
-Fable is the orchestrator. Its tokens are for synthesis and decisions only.
-- **fable**: never delegate to. Orchestrates, designs, synthesizes subagent
-  reports, makes final calls.
+Fable stays on the main thread; route Claude subagents by judgment required:
 - **opus** (`model: "opus"`): complex work needing real thought: implementation,
   debugging/root-cause, architecture analysis, code review, multi-step research.
 - **sonnet** (`model: "sonnet"`): grunt work needing a little judgment: targeted
@@ -269,20 +198,8 @@ Fable is the orchestrator. Its tokens are for synthesis and decisions only.
   log scanning for known patterns. Default here when a task has one obvious
   answer; only step up to sonnet if it needs a call made.
 
-**Delegate ALWAYS for token-heavy work.** For that class it is a hard rule, not a
-preference: Fable plans, dispatches, and synthesizes rather than reading large file
-sets, sweeping searches, writing bulk code, or scanning long output itself. It does
-not override the inline gate above: a question, a couple of greps, or one small
-edit stays on the main thread. Inline work: the plan, those small actions, reading
-reports, resolving conflicts between them, final synthesis.
-
-In practice that means never passing `run_in_background: false` to the Agent tool
-(the default is background, keep it), and `run_in_background: true` on any Bash call
-that runs a suite, a build, or a long scan. Never `TaskOutput` with `block: true`,
-and never hold the turn open on a foreground waiter (`tail -f`, poll loop, `timeout
-… until …`); a background Bash `until` loop or `Monitor` delivers the same signal as
-a notification. Read a finished agent's verdict from its completion notification,
-not by blocking on it or opening its transcript.
+Use background Agent and Bash calls for long work. Use a Monitor or ScheduleWakeup
+for loop wakeups.
 
 Whom to delegate to:
 - Bulk search/analysis → Explore or general-purpose (haiku for mechanical sweeps,

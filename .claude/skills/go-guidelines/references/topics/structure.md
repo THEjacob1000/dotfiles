@@ -1,7 +1,5 @@
 # structure
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [About](../sections/decisions-about.md)
 - [Common libraries](../sections/decisions-common-libraries.md)
 - [Flags](../sections/decisions-flags.md)

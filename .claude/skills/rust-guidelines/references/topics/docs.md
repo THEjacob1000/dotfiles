@@ -1,6 +1,4 @@
-# docs
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Documentation (supplementary)
 
 Community reference: [documentation](../rust-api-guidelines/src/documentation.md). Read only the relevant sections and compatible Microsoft additions below.
 

@@ -1,7 +1,5 @@
 # principles
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [Style principles](../sections/guide-principles.md)
 - [Clarity](../sections/guide-clarity.md)
 - [What is the code actually doing?](../sections/guide-clarity-purpose.md)

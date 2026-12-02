@@ -1,6 +1,4 @@
-# libs/ux
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Library UX (supplementary)
 
 For meaningful types/traits, workflow ownership and justified boxing or type erasure, read local [design and concurrency](../design-and-concurrency.md). Module balance is about coherent responsibilities, not a line limit or a requirement to add forwarding layers.
 
@@ -14,8 +12,8 @@ Community reference: [predictability](../rust-api-guidelines/src/predictability.
 - Local [typed errors](errors.md) override [M-ERRORS-CANONICAL-STRUCTS: Errors are canonical structs](../microsoft/src/guidelines/libs/ux/M-ERRORS-CANONICAL-STRUCTS.md)
 - [M-ESSENTIAL-FN-INHERENT: Essential functionality should be inherent](../microsoft/src/guidelines/libs/ux/M-ESSENTIAL-FN-INHERENT.md)
 - [M-FROM-ERROR: Canonical error conversion uses `From`, not `map_err`](../microsoft/src/guidelines/libs/ux/M-FROM-ERROR.md), qualified by [operation context and redaction](errors.md)
-- [M-INIT-BUILDER: Complex type construction has builders](../microsoft/src/guidelines/libs/ux/M-INIT-BUILDER.md)
-- [M-INIT-CASCADED: Complex type initialization hierarchies are cascaded](../microsoft/src/guidelines/libs/ux/M-INIT-CASCADED.md)
+- For staged construction that a literal or checked constructor cannot express clearly, see [M-INIT-BUILDER](../microsoft/src/guidelines/libs/ux/M-INIT-BUILDER.md).
+- For an existing hierarchy whose children initialize independently, see [M-INIT-CASCADED](../microsoft/src/guidelines/libs/ux/M-INIT-CASCADED.md).
 - [M-NO-PRELUDE: Don't define preludes](../microsoft/src/guidelines/libs/ux/M-NO-PRELUDE.md)
 - [M-PARAMETER-CONSISTENCY: Parameter ordering is consistent](../microsoft/src/guidelines/libs/ux/M-PARAMETER-CONSISTENCY.md)
 - [M-SERVICES-CLONE: Services are Clone](../microsoft/src/guidelines/libs/ux/M-SERVICES-CLONE.md), for shared handles, not sole lifecycle drivers or consuming capabilities

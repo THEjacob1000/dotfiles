@@ -32,12 +32,9 @@ Paths are relative to the upstream directory.
 | --- | --- |
 | New surface, redesign or any named design pass: shape, critique, audit, polish, typeset, layout, colorize, bolder, quieter, distill, clarify, harden, adapt, onboard, optimize, delight, overdrive, extract, document, live, generate | `impeccable/.omp/skills/impeccable/SKILL.md` |
 | Native iOS or Android app, in any framework (SwiftUI, Compose, React Native, Expo, Flutter): any design pass above | `impeccable/.omp/skills/impeccable/SKILL.md`, with the platform recorded as `ios`, `android` or `adaptive` so it loads its native references in place of the web ones |
-| Mobile app screen or flow concepts as images, before anything is built | `taste-skill/skills/imagegen-frontend-mobile/SKILL.md` |
+| Mobile app screen or flow concepts as images before implementation | `fal-ai-media` (OMP and Codex only), using the native platform design brief as input |
 | Landing page or portfolio that must not look templated | `taste-skill/skills/taste-skill/SKILL.md` |
-| Audit and upgrade an existing site's look without breaking it | `taste-skill/skills/redesign-skill/SKILL.md` |
-| The brief names a soft, premium agency look | `taste-skill/skills/soft-skill/SKILL.md` |
-| The brief names an editorial, restrained monochrome look | `taste-skill/skills/minimalist-skill/SKILL.md` |
-| The brief names a brutalist, Swiss or terminal look | `taste-skill/skills/brutalist-skill/SKILL.md` |
+| Existing-site visual upgrade or a named visual style | Impeccable: refine or redesign as the brief calls for, with the named style as a constraint |
 | UI polish, component feel and the details that make software feel good | `emil/skills/emil-design-eng/SKILL.md` |
 | Build one web animation | `emil/skills/animate/SKILL.md` |
 | Build an animation in React Native or Expo | `emil/skills/animate-expo/SKILL.md` |
@@ -70,5 +67,5 @@ The project's design system still wins. When the project already has a dialog or
 - Verify on the rendered surface, not from the source alone: desktop and mobile widths on the web, each shipped device class from the simulator or emulator on native.
 - Every Modern Web Guidance CLI call, offline retries included, runs the installed `modern-web-guidance` binary with upstream's arguments, `--skill-version` included, in place of `npx -y modern-web-guidance@latest`. The global mise config installs it at `latest`; if it isn't on PATH, run `mise install npm:modern-web-guidance`. Its `npx`/`pnpx`, allowlisting and `NPM_CONFIG_CACHE` notes don't apply.
 - Where its framework notes cast new HTML attributes through `as any`, declare only the attributes the installed types lack, in one shared declaration file augmenting the framework's JSX or DOM types, and delete each once the types ship it. Redeclaring an attribute the types already have fails typecheck.
-- Its disclosure step doesn't add a `### Modern Web Guidance` heading to the reply. In the ordinary summary of what changed, name each guide id that shaped the code with the pitfall it prevented and its short verbatim quote, or say which guides were checked when none applied. Its rule against recalling ids or quotes from memory after compaction still holds.
+- If Modern Web Guidance shaped the code, mention it once in the summary alongside the platform choice it informed.
 - A browser support policy the user states, or the project records in AGENTS.md or CLAUDE.md, decides which of its fallbacks apply; with none, use its Baseline defaults.

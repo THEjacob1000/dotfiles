@@ -14,6 +14,7 @@ Feedback IDs identify retained direct user corrections in the overhaul's `feedba
 - **F440**, 2026-08-20: asks to add the Darwin Intel limitation, “don't change the whole PR description, just add a line to the end”. **F469**, 2026-08-10: links to other PRs should be in recommended merge order.
 - **F1218**, 2026-09-17: “doesn't appropriately describe what a reviewer needs to know”, short descriptions are usual but “this is kinda an exception”.
 - **F1229**, 2026-09-13: review comments are “2-4x as much per comment than I'd usually write”. **F429**, 2026-08-27: findings “need to ... sound like me and I don't write that much text”.
+- **Drafting replies**, direct: “if it's just agreeing with him and we're about to implement it then there's no need for a reply”; actioned comments need replies only for “proper clarification / proof”. OMP sessions `01a1e0fb-22a0` and `01a1a811-a4f8`.
 - **F280**, 2026-10-08: keep comments for confusing things, remove “diff-describing or useless” comments and “random essays disguised as comments”. **F402**, 2026-09-09: explicitly trigger this skill for code comments.
 - **F418b**, 2026-09-03: “the inline comments were good / useful, and having (cents) was also good”. **F511b**, 2026-09-06: “what is R4?” after an overcompressed reply.
 - **F269**, 2026-10-05: “your PR description doesn't use the template”.

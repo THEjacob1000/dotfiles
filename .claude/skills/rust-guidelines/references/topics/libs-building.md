@@ -1,6 +1,4 @@
-# libs/building
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Library builds (supplementary)
 
 Community reference: [necessities](../rust-api-guidelines/src/necessities.md), [naming](../rust-api-guidelines/src/naming.md). Read only the relevant sections and compatible Microsoft additions below.
 

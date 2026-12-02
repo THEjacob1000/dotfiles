@@ -8,15 +8,13 @@ Read the owning package's scripts, compiler configuration and consumers before c
 
 ## Types and runtime boundaries
 
-Model distinct valid states with discriminated unions and narrow public inputs. Prefer inference inside an implementation and deliberate types at exported seams. Use `unknown` for untrusted data and validate at the boundary with the project's existing parser or schema. Inspect every path that constructs the internal type, including deserialization, JavaScript callers and mutation through aliases. A type assertion or a predicate's annotation cannot establish that runtime validation happened. Preserve tests for malformed external input even when internal callers are typed. See the [TypeScript narrowing reference](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) when deciding whether control flow actually proves an invariant.
+Model distinct valid states with discriminated unions and narrow public inputs. Choose exported types deliberately. For untrusted data, use the project's parser or schema at the [runtime boundary](skill://code-golf/references/typescript-javascript.md#types-describe-a-checked-program-not-its-runtime-inputs).
 
-Treat optional, absent and explicitly undefined values according to the consumer's contract, especially in patches and serialization. Review empty strings, zero and false before replacing checks with truthiness. Keep runtime error distinctions and causes that callers use; replace a broad catch only after inspecting failure and cleanup paths. Avoid `any`, non-null assertions and suppressions as substitutes for modeling the real boundary.
+Preserve [property presence and value semantics](skill://code-golf/references/typescript-javascript.md#expressions-that-silently-change-contracts), especially in patches and serialization. Keep runtime error distinctions and causes that consumers use.
 
 ## Async ownership
 
-For each started task, identify who observes failure, requests cancellation and waits for shutdown. Preserve ordering and backpressure when replacing sequential work with concurrency. Bound fan-out to the resource being consumed; exercise partial failure and cancellation through the public entry point. A promise aggregation primitive is not a resource owner: verify what happens to sibling operations when one fails. Detached tasks need an explicit lifetime and error owner.
-
-Pair acquired resources with cleanup on success, error and cancellation: streams, handles, listeners, timers, subscriptions and transactions. Use the repository's established lifecycle mechanism and supported runtime APIs. Check whether cleanup is asynchronous and whether it masks the original failure. Review shared mutable state across awaits; compile-time types alone do not establish ordering or isolation.
+Give each task an owner that observes failure, requests cancellation and joins at shutdown. Preserve ordering and backpressure; bound fan-out to available capacity. For settlement and cleanup on success, failure or cancellation, see [async work, errors and lifetime](skill://code-golf/references/typescript-javascript.md#async-work-errors-and-lifetime). Preserve the original failure during cleanup and check whether shared state can change across an `await`.
 
 ## Package and runtime contracts
 
@@ -26,4 +24,4 @@ Keep compiler version, `target`, `lib`, runtime version and bundler capabilities
 
 ## Verification
 
-Run the owning package's existing typecheck, lint and behavioral checks, plus affected consumers when exports or declarations change. Exercise the actual runtime/build path when changing module loading, cancellation or resource ownership. Use contract-level regression evidence for the failure being fixed; a compiler check cannot replace runtime validation or lifecycle tests. Record each supported variant exercised, existing failures and unavailable checks. Keep new compiler strictness or lint-policy changes separate unless requested; repair the code under its selected gate.
+For changes to exports, module loading or async ownership, check affected consumers and exercise the affected runtime/build path. Report supported variants separately when results differ or coverage has a material gap. Keep compiler strictness and lint-policy changes separate unless requested.

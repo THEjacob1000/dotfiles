@@ -1,6 +1,4 @@
-# macros
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Macros (supplementary)
 
 Community reference: [macros](../rust-api-guidelines/src/macros.md). Read only the relevant sections and compatible Microsoft additions below.
 

@@ -1,7 +1,5 @@
 # types
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [Language](../sections/decisions-language.md)
 - [Literal formatting](../sections/decisions-literal-formatting.md)
 - [Field names](../sections/decisions-literal-field-names.md)

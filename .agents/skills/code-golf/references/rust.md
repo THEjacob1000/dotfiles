@@ -1,6 +1,6 @@
 # Rust reduction catalog
 
-Use this when Rust is in scope. The goal is to remove states, ownership machinery, duplicated policy, and failure paths, not to pack syntax. **Readability is a hard gate:** if the shorter version makes the invariant or order of effects harder to see, keep the longer version. Project architecture, MSRV, edition, supported targets, and public contracts win over any pattern here. For scope and evidence ledgers use [workflow](workflow.md); for cross-language proof and test retirement use [proof and tests](proof-and-tests.md).
+Project architecture, MSRV, edition, supported targets, and public contracts win over any pattern here.
 
 ## Put fixed facts in a compile-time context
 
@@ -180,7 +180,6 @@ A guard can replace duplicated unlock/release code in every branch; a `MutexGuar
 
 ## Retire machinery, not real boundaries
 
-- A one-use helper that forwards to std or a project utility with no policy, naming value, or test seam can be inlined. Keep a named domain operation when inlining forces readers to reconstruct what it means.
 - `#[derive(Clone, Debug, PartialEq, ...)]` can replace a manual impl only if exact semantics match: `PartialEq` fields compared, secrets redacted in `Debug`, clone costs and external effects, ordering and hashing consistency. Conversely remove a derive if it exposes an invariant-breaking capability. Don't make a public API gain or lose traits casually. [Rust book: derivable traits](https://doc.rust-lang.org/book/appendix-03-derivable-traits.html)
 - Remove a declarative macro or generic trait layer when it hides only one ordinary function with one concrete type; keep macros for real repetition that cannot be expressed clearly as a function. A proc macro introduces a crate, build/debug surface and generated API; use it only where a derive/generator genuinely eliminates more complexity than it creates. Inspect expansion and generated output before declaring code dead. [Rust Reference: macros](https://doc.rust-lang.org/reference/macros.html)
 - Before replacing handwritten parsing, transport, or serialization with a dependency, compare feature graph, audit burden, compile time, MSRV, target support, and semantics. Conversely delete a dependency/build script only after checking generated code, `OUT_DIR` includes, linker flags, env inputs, `cargo:rerun-if-*`, build-time targets and downstream contracts. A library's native implementation isn't automatically equivalent. [Cargo build scripts](https://doc.rust-lang.org/cargo/reference/build-scripts.html)
@@ -191,8 +190,6 @@ A guard can replace duplicated unlock/release code in every branch; a `MutexGuar
 
 Preserve `no_std`/`alloc` boundaries and platform-specific system calls. Native and WASM builds differ in threading, filesystem and network APIs. SSR/server and browser/client targets may compile different cfg or feature paths, even when a function name is shared. Do not remove a server-only implementation after testing a browser bundle or vice versa. If supported targets or feature flags are unclear, mark the candidate unproven rather than treating an uncompiled branch as unreachable. Public wire enum evolution, plugin loading and FFI entrypoints also escape a local call graph. [Rust Reference: `no_std`](https://doc.rust-lang.org/reference/names/preludes.html#the-no_std-attribute), [Cargo target-specific dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#platform-specific-dependencies)
 
-## Proof and retirement for a Rust reduction
+## Evidence and unsafe boundaries
 
-For each proposed deletion name the old obligation and where it moved: a const assertion, a private checked constructor, exhaustive matching, a standard library contract, or an unchanged runtime boundary. Compile supported feature/target combinations and downstream-facing negative and positive witnesses for type claims. Exercise boundary values, malformed deserialize/input, preserved error variants, observable side effects/order, and actual shutdown/IO behavior with the repository's normal verification tools. A compiler rejection is proof only for that invalid safe program in that build, not for network protocol, authorization, FFI, unsafe implementations or a future feature combination.
-
-Classify each affected test: **keep** when it guards observable boundary behavior, **migrate** when a public contract moves, **retire** only when its exact obligation is now impossible through all supported safe paths and project policy permits deletion. Do not bulk-delete a test file, re-pin a test to private representation, or claim Rust's type checker replaces malformed input or external-effects tests. Some governing policies explicitly forbid test removal; follow them instead of claiming this guide overrides them. See [proof and tests](proof-and-tests.md). No ad-hoc `unsafe`, `transmute`, unchecked indexing, or unsafe trait impl just to shorten code. [Microsoft Rust guideline M-UNSAFE](https://github.com/microsoft/rust-guidelines/blob/main/src/guidelines/correctness/M-UNSAFE.md).
+For build evidence and test retirement, see [proof and tests](proof-and-tests.md). Express the reduction in safe Rust and preserve the proof obligations of existing unsafe boundaries. [Microsoft Rust guideline M-UNSAFE](https://github.com/microsoft/rust-guidelines/blob/main/src/guidelines/correctness/M-UNSAFE.md).

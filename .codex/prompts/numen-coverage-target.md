@@ -9,12 +9,12 @@ A stated target ("95%", "100%") is a hard requirement. Do not stop, declare part
 ## Loop
 1. Run coverage with the repo's script (`bun test --coverage` / `test:ci`, `go test -coverprofile=...`, `flutter test --coverage`). Record the baseline number.
 2. Rank files by uncovered lines (most uncovered first). Read the uncovered branches, cover behavior not lines.
-3. Write real tests: assert outputs, side effects, and error paths. Include failure branches (thrown errors, invalid input, empty results). These are usually the uncovered ones.
-4. Re-run coverage. Report the delta each iteration ("82.4% → 88.1%"). Repeat from step 2.
+3. Write real tests: assert outputs, side effects and error paths, including failure branches (thrown errors, invalid input, empty results).
+4. Measure coverage after each coherent batch and use the result to select the next gaps.
 
 ## Techniques
-- Giant hard-to-cover files: split into multiple focused modules first, then test each. This user prefers splitting (e.g. message handlers into per-message files) over monolithic test files.
-- Unreachable/defensive branches: refactor to make them reachable or remove genuinely dead code. Don't fake coverage with contrived invocations.
+- Exercise public behavior through existing seams. Prefer splitting a monolith along distinct responsibilities when the split is in scope.
+- Keep meaningful defensive paths, remove proven dead code when in scope, and report branches that supported inputs can't exercise.
 - Test factories/builders for repetitive setup; look at how sibling apps in the monorepo structure their tests and match it.
 
 ## Forbidden

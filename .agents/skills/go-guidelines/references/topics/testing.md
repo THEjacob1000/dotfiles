@@ -1,7 +1,5 @@
 # testing
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [Useful test failures](../sections/decisions-useful-test-failures.md)
 - [Assertion libraries](../sections/decisions-assert.md)
 - [Identify the function](../sections/decisions-identify-the-function.md)

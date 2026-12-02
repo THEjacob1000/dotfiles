@@ -1,6 +1,6 @@
 # TypeScript and JavaScript reductions
 
-Use this catalog for both `.ts` and plain `.js`. Readability is a hard acceptance condition: reject a shorter rewrite if it makes the reader track more implicit state, operators, callbacks, types or indirection. A longer clear loop beats a compressed `reduce` chain or clever type trick. Delete states, duplicated policy, ownership transitions and unnecessary runtime work while preserving values, errors, property shape, evaluation order, identity, side effects, scheduling and supported environments. For evidence and test retirement, use [proof and tests](proof-and-tests.md); this page lists language-specific hazards.
+For both `.ts` and plain `.js`, preserve values, errors, property shape, evaluation order, identity, side effects, scheduling and supported environments. For evidence and test retirement, see [proof and tests](proof-and-tests.md).
 
 ## Types describe a checked program, not its runtime inputs
 

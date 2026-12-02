@@ -1,6 +1,6 @@
 # Go reductions
 
-Use this when the target is Go. The useful reduction is one fewer representation, policy, owner, or layer, not a shorter spelling. Readability is a hard acceptance condition: if a shorter version makes a maintainer decipher dense expressions, clever chains, compressed names, generic machinery, hidden effects, or indirection, keep the longer clear version. Count what a reader must understand, not lines. Keep the repo's minimum Go version, public API, wire format, and runtime behavior fixed unless the requested change explicitly permits otherwise. For the general candidate and proof process, use [workflow](workflow.md) and [proof and tests](proof-and-tests.md); this page covers the Go-specific decisions.
+Keep the repo's minimum Go version, public API, wire format, and runtime behavior fixed unless the requested change explicitly permits otherwise.
 
 ## Replace code with the right native operation
 
@@ -171,4 +171,4 @@ Textual references are not the entire reachability graph. A Go implementation ma
 
 For a candidate, name the observable difference that would disprove equivalence: `null` versus `[]`, `errors.Is` result, ordered output, shared backing-array mutation, rejected JSON, timeout/shutdown, close failure, or an alternate build target. Compile under the repo's supported toolchain; run the changed consumer path and a targeted boundary check where the distinction is plausible. For concurrency, exercise cancellation/shutdown and the race detector on the relevant path, without treating one passing run as a proof of no races. For build-tagged code, check each supported configuration rather than only the host build. Static absence of callers is a lead, not a proof against dynamic registration or consumers outside the repository.
 
-Keep a behavior test if a plausible future regression would fail it. Migrate a test when the same public obligation moves to a new implementation; retire an internal-structure test only when its obligation disappears and project policy permits removal. Do not retarget tests merely to make an invalid reduction green or delete an error/serialization/concurrency boundary test to lower test count. If an interface, lock, validation branch, explicit empty allocation, or second implementation protects a real contract, record the refused candidate and leave it intact. [Proof and tests](proof-and-tests.md) covers the shared evidence ladder and test disposition.
+If an interface, lock, validation branch, explicit empty allocation, or second implementation protects a real contract, record the refused candidate and leave it intact. For test disposition, see [proof and tests](proof-and-tests.md).

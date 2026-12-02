@@ -1,22 +1,24 @@
 # Typed errors
 
-Use `Result<T, E>` whenever an operation can fail, even when the cause seems obvious. Reserve `Option<T>` for a successful absence, such as a missing optional lookup. If a lookup can also fail, use `Result<Option<T>, E>`. A parser rejecting invalid input or arithmetic rejecting overflow returns `Result`; do not erase those failures with `.ok()`. This overrides Google's Option-for-simple-failure advice. Operational CLI failures also use `Result`; invariant failures follow the [panic policy](#panic-policy). Existing standard-library APIs retain their signatures; translate their `None` into the domain error when it represents failure in your API.
+Use `Result<T, E>` whenever an operation can fail, even when the cause seems obvious. Reserve `Option<T>` for a successful absence, such as a missing optional lookup. If a lookup can also fail, use `Result<Option<T>, E>`. A parser rejecting invalid input or arithmetic rejecting overflow returns `Result`; do not erase those failures with `.ok()` or discard a `Result` with `let _ =`. This overrides Google's Option-for-simple-failure advice. Operational CLI failures also use `Result`; invariant failures follow the [panic policy](#panic-policy). Existing standard-library APIs retain their signatures; translate their `None` into the domain error when it represents failure in your API.
+
+Use `Path::try_exists` when checking existence can fail. Map only expected absence to `None` or `false` and propagate other I/O errors.
 
 ## Panic policy
 
-Production code does not panic. Encode the invariant in a type; otherwise use `get`, `checked_*` or `try_from` and return a typed error naming the violated invariant, even for a state believed unreachable. Do not write `unwrap`, `expect`, `panic!`, `unreachable!`, `todo!`, `unimplemented!`, or indexing and slicing that can panic in non-test code. Defaults and sentinels are not substitutes for an invariant error.
+Production code does not panic. Where the type does not prove an invariant, use `get`, `checked_*` or `try_from` and return a typed error naming the violated invariant, even for a state believed unreachable. Do not write `unwrap`, `expect`, `panic!`, `unreachable!`, `todo!`, `unimplemented!`, or indexing and slicing that can panic in non-test code. Defaults and sentinels are not substitutes for an invariant error.
 
 The only production exception is an expression inside a signature that cannot carry an error, such as a trait method the crate does not own. Put one `#[expect(clippy::expect_used, reason = "<the invariant and why it holds>")]` on that expression.
 
 Test code returns `Result`; where a panic-family lint must be excepted in test code, use one reasoned `#[expect(..., reason = "...")]` on the narrowest test item (module or function).
 
-Where the repository denies panic-related operations, retain those checks. Numen denies `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `string_slice`, `todo`, `unimplemented` and `exit` in all targets, with no configuration-wide test exemption. The policy also forbids `unreachable!`; that is not a claim that a configured lint denies it.
+Keep the repository's panic-family gates in force across all targets. Numen's `[workspace.lints.clippy]` in `Cargo.toml` defines its enabled lints; the policy above applies independently of lint coverage.
 
 ## Error boundaries
 
-Use a focused error enum with `thiserror::Error` for each domain or subsystem whose failures callers need to distinguish. Keep the error near the boundary, usually in `error.rs`, and expose only the visibility callers require. Reuse an existing boundary rather than creating an enum for every function or one application-wide catalogue of every leaf failure.
+Reuse a standard or established typed error when its categories, context and source meet the caller's contract. Use a `thiserror` enum for new cases callers must distinguish or a struct for a single distinct failure. Keep new types near the boundary with only the visibility callers need.
 
-- Derive `Debug` and `thiserror::Error`; derive `Clone`, `Copy`, `PartialEq` and `Eq` only when the payloads and contract support them. Never discard source errors or context to make an error `Copy`.
+- For new `thiserror` types, derive `Debug` and `thiserror::Error`. Derive `Clone`, `Copy`, `PartialEq` and `Eq` only where the contract supports them without losing sources or context.
 - Name variants for the failed operation or domain condition. Use named fields for useful context such as a path, identifier or current state. Keep rejection, cancellation, partial completion and unknown outcome distinct when they change recovery.
 - Put human diagnostics in `#[error("...")]`; callers branch on variants and fields, never message text. Start fragment diagnostics lowercase and omit a final period; preserve proper names, quoted input and established public messages. Preserve typed outcomes for known subsystem failures; string catch-alls and `Box<dyn Error>` cannot replace recovery distinctions, including in private helpers. Retain outer reporting and deliberate redaction exceptions below.
 - Preserve a cause using a `source` field or `#[source]`. `#[from]` also makes the wrapped error a source; use it only for an unambiguous, context-free conversion. When several operations return the same lower-level error, construct the operation-specific variant with `map_err` instead.
@@ -25,7 +27,7 @@ Use a focused error enum with `thiserror::Error` for each domain or subsystem wh
 - A local `type Result<T, E = Error> = std::result::Result<T, E>` is useful when the module repeatedly returns the same error. Follow existing visibility and re-export conventions; an exported domain alias such as `WalletError` can disambiguate `Error` at callers.
 - Keep enums exhaustive by default. Adding a failure should force affected callers to reconsider handling. Do not add `#[non_exhaustive]` to an enum without an explicit API-evolution requirement.
 
-This is the default for libraries and application subsystems. It overrides Microsoft's canonical-public-error-struct preference (`M-ERRORS-CANONICAL-STRUCTS`) and qualifies `M-FROM-ERROR`: automatic conversion must not lose operation context. `anyhow` or another erased report may remain only where the error is rendered and the process exits (a binary's `main` or its single reporting function); every function below it returns a typed error. `M-APP-ERROR` does not justify erasing errors throughout an application. Preserve established public contracts unless the task includes migrating them.
+This policy overrides Microsoft's canonical-public-error-struct preference (`M-ERRORS-CANONICAL-STRUCTS`) and qualifies `M-FROM-ERROR`: automatic conversion must preserve operation context. Reserve `anyhow` or another erased report for the binary boundary that renders the error and exits (`main` or its reporting function). Propagate existing typed errors below it until a boundary needs to add context or a recovery distinction. Preserve established public contracts unless the task includes migrating them.
 
 ## Shape
 
@@ -35,9 +37,6 @@ This is the default for libraries and application subsystems. It overrides Micro
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-
-/// A result from the settings boundary.
-pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 /// Failures while loading settings.
 #[derive(Debug, thiserror::Error)]
@@ -61,7 +60,7 @@ pub enum Error {
 ///
 /// Returns [`Error::Read`] when the file cannot be read or [`Error::Empty`]
 /// when it holds only whitespace.
-pub fn read_settings(path: &Path) -> Result<String> {
+pub fn read_settings(path: &Path) -> Result<String, Error> {
     let text = fs::read_to_string(path).map_err(|source| Error::Read {
         path: path.to_owned(),
         source,
@@ -71,17 +70,9 @@ pub fn read_settings(path: &Path) -> Result<String> {
     }
     Ok(text)
 }
-
-/// Failures reported by the settings command.
-#[derive(Debug, thiserror::Error)]
-pub enum CommandError {
-    /// A failure at the settings boundary.
-    #[error(transparent)]
-    Settings(#[from] Error),
-}
 ```
 
-`Read` needs the path from its call site, so a blanket `From<io::Error>` would be insufficient. `CommandError::Settings` adds no new meaning, so `#[from]` and transparent forwarding are appropriate.
+`Read` needs the path at the call site, so use `map_err`. Use transparent forwarding when an outer error combines independently meaningful boundary failures.
 
 ## Diagnostics are an output boundary
 
@@ -96,4 +87,4 @@ Test meaningful variants and context at failure boundaries, conversion/source pr
 In the Numen repository, these files show the pattern; elsewhere, find the nearest equivalent boundary in the current workspace:
 
 - `crates/numen-config/src/duration.rs`: copy `DurationError`'s exhaustive refusal variants and structured unit context, keeping successful absence separate from invalid present input.
-- `crates/numen-modelwire/src/error.rs`: copy `CodecError`'s typed category and location at a redaction boundary, without retaining input-bearing parser errors in `Display`, `Debug` or `source()`.
+- `crates/numen-model-adapter/src/error.rs`: `CodecError` keeps the category and location without retaining input-bearing parser errors in `Display`, `Debug` or `source()`.

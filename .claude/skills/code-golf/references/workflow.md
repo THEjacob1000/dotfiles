@@ -1,6 +1,6 @@
 # Reduction workflow
 
-The unit of work is a proved reduction of an obligation, not a shorter diff. Choose audit, focused execution, or whole-repository sweep from the request. An audit never edits; execution does not treat its audit as fresh proof. Apply the target repository's instructions and architecture gates before this workflow. Work without ripwire or agents when unavailable.
+Choose audit, focused execution, or whole-repository sweep from the request. An audit never edits; execution does not treat its audit as fresh proof. Apply the target repository's instructions and architecture gates before this workflow. Work without ripwire or agents when unavailable.
 
 ## 1. Establish the boundary
 
@@ -22,11 +22,11 @@ Draw edges for producers before consumers: shared types, exported APIs and schem
 
 ## 4. Reduce and prove locally
 
-For each accepted candidate, establish its observable obligation first. Compare the old and proposed behavior for normal, boundary, and error paths; include compatibility, cancellation, resource lifetime, security, performance, and concurrency where applicable. Readability is a hard acceptance condition: the change must leave fewer things for a reader to understand without making the remaining flow harder to follow. Reject a shorter but denser proposal, including clever chains, compressed names, macro/type tricks, hidden effects, or abstraction indirection; clear longer code wins. Delete the responsibility itself when possible; a helper extraction that merely relocates it is not a reduction. Keep architectural seams that enforce a genuine invariant, limit the trusted computing base, or support specified swappability. Don't use a compile-time check as a substitute for a runtime boundary or add a duplicate convention next to the existing one.
+For each accepted candidate, establish its observable obligation and compare the old and proposed behavior. Keep architectural seams that enforce a genuine invariant, limit the trusted computing base, or support specified swappability.
 
-Edit one coherent contract at a time and update its callers, tests, documentation, and generated/build configuration as needed. Verify the changed path with the smallest meaningful runtime or compile/build scenario, including failure behavior that could plausibly regress. For proof limits and per-test keep/migrate/retire decisions, use [proof and tests](proof-and-tests.md). A test can retire only if project policy permits it and the ledger says which obligation moved to which enforceable mechanism or became unsupported. Source deletion, type checking, test passage, and static reachability are different kinds of evidence. Benchmark with comparable conditions before claiming speed or allocation improvements.
+Edit one coherent contract at a time, updating its tests, documentation, and generated/build configuration as needed. For evidence and test retirement, use [proof and tests](proof-and-tests.md). Source deletion, type checking, test passage, and static reachability are different kinds of evidence.
 
-At a stage boundary, integrate the lanes, inspect the combined diff and public contracts, then run the affected build variants and focused tests after shared files are stable. Diagnose failures at source; never suppress a diagnostic or weaken a test to make a reduction look green. If the contract cannot be preserved within the requested scope, reject the proposal or report a blocker rather than ship a partial cutover. Update the inventory, including newly discovered candidates and affected packages.
+At a stage boundary, integrate the lanes, inspect the combined diff and public contracts, then run the affected build variants and focused tests after shared files are stable. If the contract cannot be preserved within the requested scope, reject the proposal or report a blocker rather than ship a partial cutover. Update the inventory, including newly discovered candidates and affected packages.
 
 ## 5. Close the sweep
 

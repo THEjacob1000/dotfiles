@@ -10,7 +10,7 @@ The user has an idea that is too vague to build. Your job is to interrogate it u
 
 ## Rules
 
-- **One topic at a time.** Ask with `AskUserQuestion` (2-4 concrete options + the always-present "Other"). Give options that are real, distinct choices, not "yes/no/maybe". A good option teaches the user something about the tradeoff.
+- **One topic at a time.** Ask an open question to discover the problem. For a real choice, offer concrete options and explain the tradeoff. Use the session's interaction tool or ask in chat.
 - **Depth over breadth.** When an answer opens a new unknown, follow it before moving on. A vague answer ("it should be fast") gets a sharper follow-up ("fast = p95 under 200ms, or fast = feels instant in the UI?").
 - **Recommend, don't survey.** When you have a view, put the recommended option first and mark it `(Recommended)`. You are a senior collaborator, not a form.
 - **Track what's decided.** Keep a running list of settled decisions in your head; don't re-ask. Restate the current picture back to the user every few rounds so drift is caught early.
@@ -28,7 +28,7 @@ The user has an idea that is too vague to build. Your job is to interrogate it u
 
 ## Output
 
-When done, write the spec to a markdown file (ask where, or default to the cwd / scratchpad). Structure:
+Write the Markdown spec to the requested destination, or use a scratchpad if none was specified. Structure:
 
 ```
 # <Name> Spec
@@ -42,4 +42,4 @@ When done, write the spec to a markdown file (ask where, or default to the cwd /
 ## Open Questions
 ```
 
-Requirements are numbered and testable ("R1: user can X"), not aspirational prose. End by asking if any section needs another pass.
+Write numbered, testable requirements ("R1: user can X"). Call out any open decision that blocks implementation.

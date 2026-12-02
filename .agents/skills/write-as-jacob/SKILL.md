@@ -69,7 +69,7 @@ Agent drafts in his name keep landing at four to five times his length, because 
 
 The problem, what it does, and the one choice a reviewer would question. The rest is in the diff.
 
-Review replies drift the same way. An agent wrote "Fixed in d17427dd. `bounded_refresh` now maps any failure to decode the field as a string to the fixed message …" and went on to name the test covering each type. He'd write "fixed, a non-string token gets a fixed message now instead of being quoted back".
+When a reviewer needs to know what an error now discloses, he'd write "fixed, a non-string token gets a fixed message now instead of being quoted back". That's the answer, not a walkthrough of `bounded_refresh` or its tests.
 
 ## Draft for the reader
 
@@ -86,7 +86,7 @@ Review replies drift the same way. An agent wrote "Fixed in d17427dd. `bounded_r
 
 **Carry:** what was wrong or missing, why, and what this does about it. For most PRs that's the whole body. Rejected alternatives, dependencies, migration or compatibility behavior, landing order and how it was checked go in only when a reviewer would otherwise trip on them, a sentence each. A one-line change can need a causal paragraph; a large mechanical deletion may not. For a stack, say what this PR contributes and how it relates to the others, linking in recommended merge order. When asked for a narrow amendment, make that amendment rather than rewriting the whole body.
 
-**Shape:** follow the repository template unless Jacob explicitly overrides it, and fill only the sections that apply. "This PR adds…" is normal, as is opening with the incident. Paragraphs for explanation, lists for genuinely separate changes. A template field is a slot, not a prompt to answer in full: its guidance says what qualifies, not how much to write. Give a field a phrase or a sentence and tick a checklist item instead of describing the check. dojo's template is the usual trap: its Evidence guidance asks for commands and tool versions, but the gate checklist already carries routine checks, so Evidence gets the revision and only what CI can't show; Independent review gets who reviewed and what they found in a line; Risk and rollback can be "Revert the commit." when that's all it is.
+**Shape:** use doctrine's PR-template policy. "This PR adds…" is normal, as is opening with the incident. Use paragraphs for explanations and lists for separate changes. A template field is a slot: give it a phrase or a sentence, and tick a checklist item rather than describing the check. If the checklist carries routine CI, as in dojo, use Evidence for the revision and what CI can't show. Give the independent review outcome and any material risk or rollback step in their own slots.
 
 **Evidence:** when proof matters, say what you did and what happened: a reproduction, a measurement, a screenshot or capture (use `pr-evidence`). Let visible CI report routine test/lint results rather than recounting local commands or pass counts, wherever the template puts the prompt.
 
@@ -98,9 +98,9 @@ Review replies drift the same way. An agent wrote "Fixed in d17427dd. `bounded_r
 
 ### Reply to a reviewer or bot
 
-**Carry:** answer the concern, correct the premise, explain the scope choice, or acknowledge the actual change. A disputed suggestion needs the reason. Address the valid part of a bot finding even if the rest does not apply.
+**Decide before drafting.** Reply if the reviewer still needs an answer, clarification or evidence, or if you disagree. If the diff answers the concern, resolve the fixed thread without drafting a reply. Address the valid part of a bot finding even if the rest does not apply.
 
-**Sound:** thread-sized and natural, like the two replies above. A thread whose fix landed gets resolved, not a reply announcing it; reply only to answer, disagree, or say you did something different. When a reply about a change is warranted, it's a few words on what changed ("good catch, updated"), never the implementation, the commit, or the tests that cover it. Thanks or an apology belongs only where there was a real interaction. Do not inflate an answer into a mini-review or compress it into an unexplained internal finding number.
+**Sound:** thread-sized and natural, like the two replies above. For a reply about a fix, say what changed. Name an implementation detail, revision or check only if it answers the concern. Thank or apologize for a real interaction. Name the concern rather than an unexplained internal finding number.
 
 ### Issue or PR conversation comment
 
@@ -110,15 +110,13 @@ Review replies drift the same way. An agent wrote "Fixed in d17427dd. `bounded_r
 
 ### Commit subject
 
-**Carry:** the concrete action and object, not the occasion ("PR feedback") or a vague improvement. Use a conventional lowercase type prefix; his historical subjects use both present and past tense.
-
-**Shape:** one subject line, no body or authorship trailers. Keep generated merge subjects unchanged.
+Use doctrine's commit subject format. Jacob uses both present and past tense.
 
 ### Code and doc comment
 
 **Carry:** the non-obvious contract, reason, assumption, unit or constraint beside the code it explains. Keep useful inline details such as `(cents)`. Remove narration of the diff or explanations of what the type already says; confusing behavior still needs a comment.
 
-**Sound:** plain technical language, usually a short clause or sentence. Existing syntax/doc conventions still apply.
+**Sound:** plain technical language, usually a short clause or sentence; longer only when the contract or reason needs it. Language and repository conventions for API and safety documentation still apply.
 
 ### Chat
 

@@ -10,7 +10,7 @@ You are improving the environment future agents run in, not the code the session
 
 Default to the current session. For another one, read its transcript:
 
-- OMP: `~/.omp/agent/sessions/<cwd relative to $HOME, / as ->/*.jsonl`, newest first. The `archive` global in eval searches past sessions and prompts.
+- OMP: locate the session with eval's `archive.search` or `archive.sessions`, then use `archive.transcript` (see `help://eval/archive`).
 - Claude Code: `~/.claude/projects/<absolute cwd, / as ->/*.jsonl`.
 - Codex: `~/.codex/sessions/`.
 

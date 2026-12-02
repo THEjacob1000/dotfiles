@@ -1,6 +1,6 @@
 # Reduction catalog
 
-Use this as a hunt list, not a list of automatic rewrites. A candidate pays off when it removes a responsibility, source of truth, decision, dependency, or recurring work while leaving the supported contract intact. Readability is a hard gate: reject the shorter version if a maintainer has to decode denser control flow, clever syntax, hidden effects, or a new abstraction to understand it. A longer direct version wins over a compressed one. For the evidence needed at a public or trust boundary, see [proof and tests](proof-and-tests.md); for scope and execution, see [workflow](workflow.md).
+Use this as a hunt list, not a list of automatic rewrites. A candidate pays off when it removes a responsibility, source of truth, decision, dependency, or recurring work while leaving the supported contract intact. For evidence at a public or trust boundary, see [proof and tests](proof-and-tests.md).
 
 ## Ranked hunt order
 

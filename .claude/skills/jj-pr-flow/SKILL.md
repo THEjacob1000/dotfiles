@@ -15,7 +15,7 @@ Detect: `.jj/` exists means a jj repo (never use mutating git commands). No `.jj
 4. Do not create or move bookmarks without authorization. An authorized `cowork` task includes checked landing on the repository's configured target, not a remote write. Otherwise obtain an explicit request. For new bookmarks, use `feat/`, `fix/`, `chore/`, or `refactor/` prefixes with a short kebab-case description, never a Jira ticket id (`fix/geocode-null-response`, not `fix/LOKE-1234-geocode`). Tickets go in the PR title and body only. Local completion never authorizes a push, PR or merge.
 
 ## Reviewing a branch / PR locally
-- Full branch diff: `jj diff -r main..@` (or `jj diff --from main --to @`). Per-commit: `jj log -r main..@` then `jj diff -r <change-id>`.
+- Branch changes: `jj diff -r '<base>..<head>'`. Use `jj diff --from <base> --to <head>` for snapshot comparisons only. Per-commit: `jj diff -r <change-id>`.
 - When asked to "save the review": write findings to `review.md` in the repo root, ordered most-severe-first, each with file:line and a concrete failure scenario.
 
 ## Pushing

@@ -1,7 +1,5 @@
 # naming
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [MixedCaps](../sections/guide-mixed-caps.md)
 - [Naming](../sections/guide-naming.md)
 - [Naming](../sections/decisions-naming.md)

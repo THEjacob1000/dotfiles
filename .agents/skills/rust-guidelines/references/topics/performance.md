@@ -1,6 +1,4 @@
-# performance
-
-Read the relevant [Google sections](google.md) first. The rules below supplement them; local policy and Google win conflicts. Paths are relative to this index.
+# Performance (supplementary)
 
 For sync/async boundaries, blocking work, scoped lifetimes and runtime choice, read local [design and concurrency](../design-and-concurrency.md) before applying the async performance rules. They optimize justified async work, not mandate converting synchronous work.
 

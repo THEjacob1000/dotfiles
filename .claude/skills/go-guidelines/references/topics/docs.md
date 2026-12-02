@@ -1,7 +1,5 @@
 # docs
 
-Google Go Style Guide excerpts, segmented locally from the pinned source. Links inside excerpts lead to the pinned upstream page.
-
 - [Commentary](../sections/decisions-commentary.md)
 - [Comment line length](../sections/decisions-comment-line-length.md)
 - [Doc comments](../sections/decisions-doc-comments.md)
