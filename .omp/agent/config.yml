@@ -112,9 +112,7 @@ update:
   auto: false
 commit:
   enabled: false
-hideThinkingBlock: true
 display:
   advisorCollapsedLines: 2
-  toolActivity: hidden
 codexResets:
   autoRedeemWeekly: "no"
