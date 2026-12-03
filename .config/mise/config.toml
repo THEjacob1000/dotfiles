@@ -36,6 +36,7 @@ claude = "latest"
 jq = "latest"
 ripgrep = "latest"
 tmux = "latest"
+mosh = "latest"
 xcodegen = { version = "latest", os = ["macos"] }
 xcodes = { version = "latest", os = ["macos"] }
 "go:golang.org/x/tools/gopls" = "latest"
