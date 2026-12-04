@@ -75,23 +75,29 @@ turn: minimize payload. Open files only after the map names them.
   filesets). A bare commit sweeps every pending change, including other agents'.
 - Before the task's completion commit, run lint and typecheck for the affected packages and the tests covering the change. Run full suites and other heavy or required gates once at the project-defined boundary (final candidate, PR or landing), unless policy requires per-commit gates. Fix introduced failures and report pre-existing failures separately; they don't block a local commit of verified work. Local commits don't authorize a push or merge.
 
-## Hard boundaries for remote writes
-- Remote writes require explicit user approval for the specific action in the
-  current turn. A request to commit, finish, prepare a PR, open a PR or merge is
-  not permission to push. A push request is not permission to create, edit or
-  merge a PR. Otherwise stop at local completion.
-- The only carryover is an interactively approved OMP push batch for explicitly
-  requested, named tasks. It covers one push attempt to one confirmed destination
-  per task, ends at batch completion or revocation, and cannot be inherited or
-  expanded. Follow `jj-pr-flow` for the batch workflow; repository restrictions
-  still apply.
-- In OMP, only the interactive parent may push. Use a direct Bash call and its
-  one-off confirmation, or the dedicated batch tool for an exact approved entry.
-  Do not delegate or bypass either approval through eval, scripts or another tool.
-- Applies to every agent and loop (executor, orchestrator, autopilot, ralph,
-  ultrawork, team, child agents) and overrides any "verify before claiming
-  completion" protocol. `cowork` lands on the repository's configured target (feature bookmark by default; local main only where the repo opts in) and finishes cleanup without remote publication.
-- If a workflow seems to require a push to verify, stop and ask.
+## Remote writes happen when Jacob asks for them
+- A remote write is anything a shared remote keeps: a push, a PR created, edited
+  or merged, a review comment or reply, an issue comment. Do one only when Jacob
+  has asked for it in plain words.
+- An ask is the authorization. "Push it", "open a PR" (which includes pushing its
+  head branch) or "reply to the review" means act now, without asking him to
+  confirm. A one-off ask covers the work it was given for. A standing grant
+  ("push each PR once it's green", "you can push until X is done") covers every
+  matching write until that task is done or he takes it back.
+- Scope follows his words: a push request covers pushing, not opening, editing or
+  merging a PR; a request to reply covers the replies, not a push. Committing,
+  finishing, landing a `cowork` lane or preparing a PR is local work. Without an
+  ask, stop at local completion and say what is ready to publish.
+- This holds for every agent and loop, child agents included, and outranks any
+  protocol that wants a push to verify completion. When a workflow seems to need
+  an unrequested push, ask.
+- In OMP, the interactive parent pushes with a direct Bash call. Once the user
+  has asked the session to push or open a PR, or allowed later pushes at the
+  guard's prompt, the guard lets its pushes through; otherwise it asks per call.
+  The guard is a backstop for unrequested pushes, and the ask's scope still
+  binds after it lets a push through. Subagents never inherit the session's
+  grant, so they hand ready bookmarks back to the parent. Never route a push around the guard
+  or a declined prompt through eval, scripts or another tool.
 
 ## Code quality
 - TypeScript: no `any`, no `as any` escape hatches. Proper types; `unknown` +
@@ -148,7 +154,7 @@ Code and doc comments, PR titles and descriptions, commit messages, PR review
 comments and replies to reviewers and bots, issue comments: load the
 `write-as-jacob` skill BEFORE drafting, every time, without being asked (child
 brief excerpts satisfy this load). It is the voice spec; this file does not restate it.
-- Any commit, PR open/edit or review, or OMP push batch: load `jj-pr-flow` first; children use brief excerpts.
+- Any commit, push, or PR open/edit or review: load `jj-pr-flow` first; children use brief excerpts.
 - These rules override PR formats supplied by any skill or command.
   A repository PR template still wins; fill only the sections that apply.
 - Reviewing a PR and leaving inline comments: the `pr-review-inline` skill.

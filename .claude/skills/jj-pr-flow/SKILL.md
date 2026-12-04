@@ -1,6 +1,6 @@
 ---
 name: jj-pr-flow
-description: Commit, branch, prepare or review changes in a jj (Jujutsu) repo, open PRs, or publish a named OMP push batch. Read before any `gh pr create` or `gh pr edit`. Covers jj diff review, PR templates and ticket prefixes, and push/PR approval boundaries.
+description: Commit, branch, push, prepare or review changes in a jj (Jujutsu) repo, or open PRs. Read before any push, `gh pr create` or `gh pr edit`. Covers jj diff review, PR templates and ticket prefixes, and push/PR authorization.
 generated-by: numen-sync
 ---
 
@@ -12,22 +12,21 @@ Detect: `.jj/` exists means a jj repo (never use mutating git commands). No `.jj
 1. Finish file-changing tasks with a local commit and a new working-copy change, without waiting for a separate commit request. Respect an explicit request not to commit; don't create an empty commit.
 2. Inspect `jj st` and the task's diff. Run applicable lint, typecheck and tests and fix failures introduced by the task. Disclose known pre-existing failures and unrelated findings, but don't treat them as a reason to leave completed, verified work uncommitted locally or claim the whole gate passed.
 3. Load `write-as-jacob`, then use `jj commit -m "<type>: <summary>" <owned-paths...>` to commit the task and open the next working-copy change. This is the scoped equivalent of `jj describe` followed by `jj new`. One `-m`, subject line only, naming the actual change. Never sweep unrelated changes into the commit; if a file has mixed ownership, separate the task's hunks first. Unrelated work may remain in the new working copy.
-4. Do not create or move bookmarks without authorization. An authorized `cowork` task includes checked landing on the repository's configured target, not a remote write. Otherwise obtain an explicit request. For new bookmarks, use `feat/`, `fix/`, `chore/`, or `refactor/` prefixes with a short kebab-case description, never a Jira ticket id (`fix/geocode-null-response`, not `fix/LOKE-1234-geocode`). Tickets go in the PR title and body only. Local completion never authorizes a push, PR or merge.
+4. Do not create or move bookmarks without authorization. An authorized `cowork` task includes checked landing on the repository's configured target, not a remote write. Otherwise obtain an explicit request. For new bookmarks, use `feat/`, `fix/`, `chore/`, or `refactor/` prefixes with a short kebab-case description, never a Jira ticket id (`fix/geocode-null-response`, not `fix/LOKE-1234-geocode`). Tickets go in the PR title and body only. Local completion is not an ask to push, open a PR or merge.
 
 ## Reviewing a branch / PR locally
 - Branch changes: `jj diff -r '<base>..<head>'`. Use `jj diff --from <base> --to <head>` for snapshot comparisons only. Per-commit: `jj diff -r <change-id>`.
 - When asked to "save the review": write findings to `review.md` in the repo root, ordered most-severe-first, each with file:line and a concrete failure scenario.
 
 ## Pushing
-- One-off: require the user's explicit request in the current turn. Run `jj git push --remote <remote> --bookmark <name>` in a jj repo. In OMP use direct Bash in the interactive parent and let the user confirm the call.
-- Batch: for “fix these three PRs and push each when ready,” the interactive OMP parent calls `request_push_batch` with 2 to 8 unique rows (`task`, `workspace`, `remote`, `bookmark`). Use absolute canonical JJ workspace roots and a configured remote with one push URL: `https://HOST/PATH`, `ssh://[USER@]HOST[:PORT]/PATH`, or `[USER@]HOST:PATH`. HTTPS does not follow redirects; embedded HTTP credentials, query strings, fragments, local paths and remote helpers are not supported. The TUI shows one target per page; only the final **Approve all N pushes** grants approval.
-- After a task passes its checks, call `push_batch_entry` for that row. Native JJ can only create or fast-forward the branch matching the pinned bookmark, with an exact remote lease. The tool rechecks the workspace, repository and push URL before dispatch; out-of-band config edits can still race that check. Each push attempt spends the entry, even on failure. Rewrites, deletions and unsupported or changed configurations need separately authorized one-off confirmation; retries and new tasks need fresh approval. Batch approval grants no Bash push.
-- Call `close_push_batch` if work finishes with unused entries or the user withdraws permission in chat. The user can also drop unused entries directly with `/revoke-push-batch`. Authorization never passes to a worker, another session or another batch, and does not cover PR creation, edits or merging.
+- Jacob's ask authorizes the push. A one-off "push it" covers the work it was given for; a standing grant ("push each PR once it's green", "you can push until X is done") covers matching pushes until that task is done or he takes it back. Push without asking him to confirm.
+- `jj git push --remote <remote> --bookmark <name>` in a jj repo. In OMP, push from the interactive parent with a direct Bash call: the guard lets it through once the user has asked the session to push or open a PR, or allowed later pushes at its prompt. Subagents hand the ready bookmark back instead.
+- A push request covers pushing only, not creating, editing or merging a PR.
 
-## Creating a PR (ONLY when the user asked for a PR in the current turn)
-Preparing a PR means drafting locally. Opening one authorizes PR creation, not a push. Treat a draft PR on GitHub as a remote write too.
+## Creating a PR (when Jacob asked for one)
+Preparing a PR means drafting locally. Opening one includes pushing its head branch. Treat a draft PR on GitHub as a remote write too.
 1. Identify the intended head and bookmark. Use a read-only lookup to check whether the remote bookmark already points at that head.
-2. If the remote head is current, skip the push. If it is missing or stale, ask before pushing unless the push is separately authorized under **Pushing**. If authorized, set the local bookmark if needed and follow that workflow.
+2. If the remote head is missing or stale, set the local bookmark if needed and push it under **Pushing**.
 3. Run `pr-prep`. It resolves repo, org, bookmark, ticket ids, the correct
    template, any existing PR, and writes a body draft with the ticket placeholder
    already filled. Don't rediscover any of that by hand, and don't write a body

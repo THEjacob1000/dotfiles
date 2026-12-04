@@ -14,6 +14,18 @@ const jjValueOption = /^(?:-R|--repository|--at-op(?:eration)?|--color|--config|
 const envValueOption = /^(?:-a|-u|-C|--argv0|--unset|--chdir|--env0-from)$/;
 const timeoutValueOption = /^(?:-s|-k|--signal|--kill-after)$/;
 const timeValueOption = /^(?:-f|-o|--format|--output)$/;
+// An operator's ask to push or open a PR ("push it", "fix the lint and push",
+// "you can push until it's green") lets the session's later pushes run unprompted.
+// Questions, logs and code that merely mention a push do not; a refusal withdraws it.
+const pushAsk = new RegExp(
+	"(?:^|[.!?;:,]\\s+|\\n\\s*|\\b(?:and|then|please|just|now|so|ok|okay|go ahead and|you can|you may|feel free to|can you|could you)\\s+)" +
+	"(?:push\\b(?!\\s*\\(|\\s+(?:back|on|notifications?|(?:\\w+\\s+)?coverage|(?:\\w+\\s+)?to\\s+\\d+)\\b)" +
+	"|(?:open|create|raise|put up)\\s+(?:a|an|the)\\s+(?:new\\s+|draft\\s+)?(?:PR|pull request)\\b)",
+	"i",
+);
+const pushRefusal = /\b(?:don['’]?t|do not|never|no need to|stop|hold off(?: on)?|wait to|wait before|before you)\s+(?:\w+\s+)?push/i;
+// "How do I commit and push?" asks about pushing; "can you push this?" asks for one.
+const question = /(?:^|[.!?]\s+)(?:how|what|why|when|where|which|who|did|do|does|is|are|was|were|should|shall|have|has)\b[^.!?]*\?/gi;
 
 function hasDynamicShell(command: string): boolean {
 	let single = false;
@@ -330,19 +342,22 @@ function retrievalReplacement(command: string, cwd: string): string | undefined 
 }
 
 async function confirmPushes(
-	ctx: ExtensionContext, count: number, invocation: string,
+	ctx: ExtensionContext, count: number, invocation: string, allowForSession?: () => void,
 ): Promise<ToolCallEventResult | undefined> {
-	if (!ctx.hasUI) return { block: true, reason: "Push blocked: interactive confirmation is required." };
-	for (let index = 1; index <= count; index++) {
-		const title = count > 1 ? `Allow push ${index} of ${count}?` : "Allow this push?";
-		// OMP suspends the handler deadline while waiting for the operator. Do not
-		// set a dialog timeout: the TUI would select the highlighted answer.
-		try {
-			if (await ctx.ui.confirm(title, invocation, { initialIndex: 1 }) === true) continue;
-		} catch {
-			return { block: true, reason: "Push blocked: interactive confirmation failed." };
+	if (!ctx.hasUI) return { block: true, reason: "Push blocked: the user has not asked this session to push, and it has no interactive confirmation." };
+	const title = count > 1 ? `Allow these ${count} pushes?` : "Allow this push?";
+	// `confirm` stays local to the operator; collab guests can answer `select`.
+	// OMP suspends the handler deadline while waiting for the operator. Do not
+	// set a dialog timeout: the TUI would select the highlighted answer.
+	try {
+		if (await ctx.ui.confirm(title, invocation, { initialIndex: 1 }) !== true) {
+			return { block: true, reason: "Push blocked: no affirmative confirmation was received." };
 		}
-		return { block: true, reason: "Push blocked: no affirmative confirmation was received." };
+		if (allowForSession && await ctx.ui.confirm("Also allow later pushes in this session?", invocation, { initialIndex: 1 }) === true) {
+			allowForSession();
+		}
+	} catch {
+		return { block: true, reason: "Push blocked: interactive confirmation failed." };
 	}
 }
 
@@ -380,6 +395,15 @@ async function runPublishingGuards(
 }
 
 export default function numenBashGuards(pi: ExtensionAPI): void {
+	// Only the top-level session's own operator input arms it: subagents and the
+	// advisor, which runs on the parent's session, still need confirmation.
+	const pushAuthorized = new Set<string>();
+	pi.on("input", (event, ctx) => {
+		if (event.source !== "interactive") return;
+		const session = ctx.sessionManager.getSessionId();
+		if (pushRefusal.test(event.text)) pushAuthorized.delete(session);
+		else if (pushAsk.test(event.text.replace(question, ". "))) pushAuthorized.add(session);
+	});
 	pi.on("tool_call", async (event, ctx): Promise<ToolCallEventResult | undefined> => {
 		if (!isToolCallEventType("bash", event)) return;
 		const cwd = "cwd" in event.input && typeof event.input.cwd === "string"
@@ -393,6 +417,11 @@ export default function numenBashGuards(pi: ExtensionAPI): void {
 		const blocked = await runPublishingGuards(pi, cwd, event.input.command, matchingGuards(command));
 		if (blocked) return blocked;
 		const pushes = countPushes(command);
-		if (pushes) return confirmPushes(ctx, pushes, `Working directory: ${cwd}\n\n${event.input.command}`);
+		if (!pushes) return;
+		const session = ctx.sessionManager.getSessionId();
+		const main = ctx.agent.kind === "main";
+		if (main && pushAuthorized.has(session)) return;
+		const invocation = `Working directory: ${cwd}\n\n${event.input.command}`;
+		return confirmPushes(ctx, pushes, invocation, main ? () => pushAuthorized.add(session) : undefined);
 	});
 }

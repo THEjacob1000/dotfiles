@@ -8,7 +8,7 @@ modelRoles:
   commit: "openai-codex/gpt-6-luna:low"
   astra: "openai-codex/gpt-6.2-astra:medium"
   fable: "anthropic/claude-fable-5-2:xhigh"
-  default: anthropic/claude-opus-5-5
+  default: "anthropic/claude-opus-5-5:medium"
 symbolPreset: nerd
 composer:
   shape: band

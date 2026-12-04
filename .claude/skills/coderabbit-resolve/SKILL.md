@@ -40,7 +40,7 @@ Follow **write-as-jacob**, the source of truth for voice and reply substance. An
 For real bot-reply examples and the distinction between scope and applicability, use that skill's reply genre and exemplars rather than a canned verdict template.
 
 ## Boundary
-Invoking this skill is approval to post *these replies only*. It is not approval to push, create or merge a PR, or edit the PR body. Follow `jj-pr-flow` for any separately requested push; PR mutations still need an explicit ask in the current turn.
+Invoking this skill is the ask to post *these replies only*. It does not cover a push, creating or merging a PR, or editing the PR body; those need their own ask under `jj-pr-flow`.
 
 ## Report
 Fixed: n (one line each). Skipped: n, each with its reason and the reply URL, or "no thread, chat only" for nitpick/outside-diff findings.

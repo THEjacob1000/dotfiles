@@ -27,7 +27,7 @@ Use an agent-owned headless browser/context for screenshots and recordings. Reus
 1. Save captures outside every repository (`/tmp` or the scratchpad). Worktrees stay clean of evidence assets; never add an image to the feature branch.
 2. `r2-upload /path/a.png /path/b.mp4` prints one public URL per file, in order.
 3. Embed in the PR body's existing Screenshots / Videos or evidence section: `![settings page after the fix](URL)`, with the actual test scope and any simulation caveat. Before/after is two images on consecutive lines. A video URL goes on its own line as a plain link; GitHub does not inline external video. When attachment is authorized, finish by editing the description and reading it back to verify the embed, not just returning an upload link.
-4. Editing a PR is a remote mutation and needs Jacob's approval in the current turn, same as `gh pr create`. The upload itself needs none.
+4. Editing a PR is a remote write: do it when Jacob asked to attach the evidence, same as `gh pr create`. The upload itself needs no ask.
 
 ## Never upload
 Everything in the bucket is world-readable with no expiry. Nothing showing a token, cookie, password, private key, customer data, or an internal hostname you would not paste into a public issue. Redact before capture, not after upload: an object is public the moment the command returns. Put a dev token in an env var and show the command referencing the variable; clear it from shell history and setup output before capturing.
