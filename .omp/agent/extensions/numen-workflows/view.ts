@@ -7,9 +7,12 @@
  * - detail: the left pane lists the phase's agents, the right pane one agent's
  *   prompt, activity and outcome.
  *
- * Enter goes one level in (in the detail: expand), Esc one level out, ↑/↓ move,
- * [ ] switch run, f filter agents, p pause/resume, x stop (agent or run),
- * r restart an agent, s save the run's script as a command.
+ * →/l or Enter goes one level deeper (in the detail, Enter expands), ←/h or Esc
+ * one level back, ↑/↓ or k/j move, PgUp/PgDn scroll the detail, [ ] switch run,
+ * f filter agents, p pause/resume, x stop (agent or run), r restart an agent,
+ * s save the run's script as a command.
+ *
+ * `dockRows` draws the live runs above the editor the way OMP's Subagents HUD does.
  */
 import type { ExtensionTheme } from "@oh-my-pi/pi-coding-agent";
 import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
@@ -36,14 +39,30 @@ export const duration = (ms: number): string => {
 
 const runTokens = (run: WorkflowRun): number => run.state.agents.reduce((sum, a) => sum + a.tokens, 0);
 
-/** The one-line summary the below-editor widget shows. */
-export function summary(run: WorkflowRun, now = Date.now()): string {
-	const s = run.state;
-	const done = s.agents.filter(finished).length;
-	const bar = s.agents.length ? "▰".repeat(Math.round((done / s.agents.length) * 20)).padEnd(20, "▱") : "▱".repeat(20);
-	const paused = s.status === "paused" ? " · paused" : "";
-	const large = s.agents.length > 25 || runTokens(run) > 1.5e6 ? " · large workflow: /workflows to stop" : "";
-	return `◯ ${s.name}  ${bar}  ${done}/${s.agents.length} · ${duration((s.endedAt ?? now) - s.startedAt)} · ↓ ${tokens(runTokens(run))} tokens${paused}${large}`;
+/** Live runs above the editor, drawn like OMP's Subagents HUD: a title row, then one branch per run with its progress hooked under it. */
+export function dockRows(theme: ExtensionTheme, runs: WorkflowRun[], width: number, now = Date.now()): string[] {
+	if (!runs.length) return [];
+	const symbol = (key: string) => theme.symbols.symbol(key);
+	const dim = (text: string) => theme.fg("dim", text);
+	const content = Math.max(0, width - 2);
+	const title = `${theme.style("strong", theme.fg("accent", "Workflows"))}${dim(`${symbol("sep.dot")}${runs.length} running`)}`;
+	const rows = ["", ` ${spread(title, dim("/workflows"), content)}`];
+	runs.forEach((run, i) => {
+		const s = run.state;
+		const last = i === runs.length - 1;
+		const done = s.agents.filter(finished).length;
+		const used = runTokens(run);
+		const dot = theme.fg(s.status === "paused" ? "muted" : "accent", symbol("status.running"));
+		const head = `${dot} ${theme.style("strong", theme.fg("accent", s.name))}${theme.fg("accent", `: ${s.description}`)}`;
+		rows.push(` ${truncate(` ${dim(symbol(last ? "tree.last" : "tree.branch"))} ${head}`, content, "")}`);
+		const phase = s.agents.findLast(a => a.status === "running")?.phase ?? s.agents.at(-1)?.phase;
+		const progress = [phase, `${done}/${s.agents.length} agents`, `${tokens(used)} tokens`, duration((s.endedAt ?? now) - s.startedAt), s.status === "paused" ? "paused" : ""]
+			.filter(Boolean).join(symbol("sep.dot"));
+		const large = s.agents.length > 25 || used > 1.5e6 ? theme.fg("warning", `${symbol("sep.dot")}large workflow`) : "";
+		const hang = last ? "   " : `${dim(symbol("tree.vertical"))}  `;
+		rows.push(` ${truncate(` ${hang}${dim(symbol("tree.hook"))} ${theme.fg("muted", progress)}${large}`, content, "")}`);
+	});
+	return rows;
 }
 
 export function phaseGroups(run: WorkflowRun): Array<{ title: string; agents: AgentRecord[] }> {
@@ -104,7 +123,8 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 		return (groups()[phaseCursor]?.agents ?? []).filter(a => !allowed || allowed.includes(a.status));
 	};
 	const selectedAgent = (): AgentRecord | undefined => (level === "phases" ? undefined : visibleAgents()[agentCursor]);
-	const border = (text: string) => theme.fg("border", text);
+	/** Box lines and pane titles in the full foreground colour, as Claude Code draws them. */
+	const border = (text: string) => theme.fg("text", text);
 
 	const glyph = (a: AgentRecord): string => {
 		switch (a.status) {
@@ -122,18 +142,22 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 
 	const phaseRows = (width: number, height: number): string[] => {
 		const all = groups();
-		const countWidth = Math.max(0, ...all.map(g => (g.agents.length ? `${g.agents.length}/${g.agents.length}`.length : 0)));
-		const labelWidth = Math.max(...all.map((g, i) => visibleWidth(g.title || "Workflow") + String(i + 1).length + 1));
+		const markWidth = String(all.length).length;
 		return all.map((g, i) => {
 			const done = g.agents.filter(finished).length;
 			const complete = g.agents.length > 0 && done === g.agents.length;
-			const live = g.agents.some(a => a.status === "running" || a.status === "queued");
-			const mark = complete ? theme.fg("success", "✔") : String(i + 1);
-			const count = g.agents.length ? `${done}/${g.agents.length}`.padStart(countWidth) : " ".repeat(countWidth);
-			const text = `${fit(g.title || "Workflow", labelWidth - String(i + 1).length - 1)} ${count}`;
+			const running = g.agents.some(a => a.status === "running");
+			const failed = g.agents.some(a => a.status === "failed");
+			const mark = complete
+				? theme.fg(failed ? "error" : "success", failed ? "✗" : "✔").padStart(markWidth)
+				: running
+					? theme.fg("accent", SPINNER[frame % SPINNER.length]).padStart(markWidth)
+					: theme.fg("muted", String(i + 1).padStart(markWidth));
 			const on = i === phaseCursor;
-			const styled = on ? theme.fg("accent", text) : complete || live ? text : theme.fg("muted", text);
-			return fit(`${cursor(on && level === "phases")} ${mark} ${styled}`, width);
+			const name = g.title || "Workflow";
+			const label = on ? theme.bold(theme.fg("accent", name)) : complete || running ? name : theme.fg("muted", name);
+			const count = g.agents.length ? theme.fg(on ? "accent" : "muted", `${done}/${g.agents.length}`) : "";
+			return fit(spread(`${cursor(on && level === "phases")} ${mark} ${label}`, count, width), width);
 		}).concat(Array(height).fill(" ".repeat(width))).slice(0, height);
 	};
 
@@ -184,9 +208,9 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 	};
 
 	/** `╭ title ───` exactly `width` cells. */
-	const titled = (corner: string, title: string, width: number, focused: boolean): string => {
+	const titled = (corner: string, title: string, width: number): string => {
 		const cut = truncate(` ${title} `, Math.max(0, width - 1));
-		return border(corner) + (focused ? theme.fg("accent", cut) : cut) + border("─".repeat(Math.max(0, width - 1 - visibleWidth(cut))));
+		return border(corner + cut + "─".repeat(Math.max(0, width - 1 - visibleWidth(cut))));
 	};
 
 	const footer = (): string => {
@@ -198,9 +222,10 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 		const runs = host.runs().length > 1 ? ` · [ ] run ${runIndex + 1}/${host.runs().length}` : "";
 		const agent = selectedAgent();
 		const agentKeys = agent?.status === "running" ? "x to stop agent · r to restart · " : "";
-		if (level === "detail") return `↑/↓ to switch agent · ${agentKeys}j/k to scroll · s to save · Enter to ${expanded ? "collapse" : "expand"} · Esc to go back${runs}`;
-		if (level === "agents") return `↑/↓ to navigate · ${agentKeys}${pause}f to filter: ${FILTER_NAMES[filter]} · s to save · Enter to view · Esc to go back${runs}`;
-		return `↑/↓ to navigate · ${live ? "x to stop workflow · " : ""}${pause}s to save · Enter to view · Esc to close${runs}`;
+		const move = "↑↓/jk move · →/l open · ←/h back";
+		if (level === "detail") return `↑↓/jk switch agent · PgUp/PgDn scroll · ${agentKeys}s save · Enter ${expanded ? "collapse" : "expand"} · ←/h back${runs}`;
+		if (level === "agents") return `${move} · ${agentKeys}${pause}f filter: ${FILTER_NAMES[filter]} · s save${runs}`;
+		return `↑↓/jk move · →/l open · ${live ? "x stop workflow · " : ""}${pause}s save · Esc close${runs}`;
 	};
 
 	return {
@@ -230,11 +255,11 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 			const detail = level === "detail" ? selectedAgent() : undefined;
 			const leftInner = detail
 				? Math.min(Math.floor(width / 3), Math.max(16, ...visibleAgents().map(a => visibleWidth(a.label) + 6), visibleWidth(groupTitle) + 4))
-				: Math.min(Math.floor(width / 3), Math.max(14, ...all.map((g, i) => visibleWidth(g.title || "Workflow") + String(i + 1).length + 12)));
+				: Math.min(Math.floor(width / 3), Math.max(16, ...all.map(g => visibleWidth(g.title || "Workflow") + String(all.length).length + 12)));
 			const rightInner = width - leftInner - 5;
 			const left = detail ? agentRows(leftInner - 1, bodyHeight, true) : phaseRows(leftInner - 1, bodyHeight);
 			const right = detail ? detailRows(detail, rightInner, bodyHeight) : agentRows(rightInner, bodyHeight, false);
-			out.push(` ${titled("╭", detail ? groupTitle : "Phases", leftInner + 1, level === "phases")}${titled("┬", detail ? detail.label : groupTitle, rightInner + 2, level !== "phases")}${border("╮")}`);
+			out.push(` ${titled("╭", detail ? groupTitle : "Phases", leftInner + 1)}${titled("┬", detail ? detail.label : groupTitle, rightInner + 2)}${border("╮")}`);
 			for (let i = 0; i < bodyHeight; i++) out.push(` ${border("│")} ${left[i]}${border("│")} ${right[i]}${border("│")}`);
 			out.push(` ${border(`╰${"─".repeat(leftInner)}┴${"─".repeat(rightInner + 1)}╯`)}`);
 			return [...out, ...tail];
@@ -257,23 +282,27 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 				requestRender();
 				return;
 			}
-			const up = data === "\x1b[A";
-			const down = data === "\x1b[B";
+			const key = ({ h: "\x1b[D", j: "\x1b[B", k: "\x1b[A", l: "\x1b[C" } as Record<string, string>)[data] ?? data;
+			const up = key === "\x1b[A";
+			const down = key === "\x1b[B";
+			const deeper = key === "\x1b[C" || enter;
+			const back = key === "\x1b[D" || key === "\x1b";
 			if (up || down) {
 				const delta = up ? -1 : 1;
 				if (level === "phases") { followLive = false; phaseCursor = Math.max(0, Math.min(groups().length - 1, phaseCursor + delta)); agentCursor = 0; }
 				else { agentCursor = Math.max(0, Math.min(visibleAgents().length - 1, agentCursor + delta)); scroll = 0; }
-			} else if (enter) {
+			} else if (deeper) {
 				followLive = false;
-				if (level === "phases") level = "agents";
+				if (level === "phases") { if (visibleAgents().length) level = "agents"; }
 				else if (level === "agents") { if (visibleAgents().length) { level = "detail"; scroll = 0; expanded = false; } }
-				else expanded = !expanded;
-			} else if (data === "\x1b") {
+				else if (enter) expanded = !expanded;
+			} else if (back) {
 				if (level === "detail") level = "agents";
 				else if (level === "agents") level = "phases";
-				else { clearInterval(ticker); unsubscribe(); close(); return; }
-			} else if (level === "detail" && (data === "j" || data === "k")) scroll = Math.max(0, scroll + (data === "j" ? 1 : -1));
-			else if (data === "[" || data === "]") {
+				else if (key === "\x1b") { clearInterval(ticker); unsubscribe(); close(); return; }
+			} else if (level === "detail" && (key === "\x1b[5~" || key === "\x1b[6~")) {
+				scroll = Math.max(0, scroll + (key === "\x1b[6~" ? 1 : -1) * Math.max(1, size().rows - 12));
+			} else if (data === "[" || data === "]") {
 				const count = Math.max(1, host.runs().length);
 				runIndex = (runIndex + (data === "]" ? 1 : count - 1)) % count;
 				level = "phases"; phaseCursor = 0; agentCursor = 0; followLive = true;
