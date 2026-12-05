@@ -118,3 +118,5 @@ codexResets:
   autoRedeemWeekly: "no"
 hideThinkingBlock: false
 expandThinkingBlocks: false
+magicKeywords:
+  workflow: false
