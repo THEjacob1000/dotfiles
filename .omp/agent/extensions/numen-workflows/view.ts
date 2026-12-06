@@ -210,7 +210,7 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 			}),
 			"",
 			head(a.error ? "Error" : "Outcome"),
-			...(a.error ? wrap(a.error, width, "  ").map(l => theme.fg("error", l)) : result ? wrap(expanded ? result : result.split("\n").slice(0, 16).join("\n"), width, "  ") : [theme.fg("muted", finished(a) ? "  (none)" : "  (pending)")]),
+			...(a.error ? wrap(a.error, width, "  ").map(l => theme.fg("error", l)) : result ? wrap(result, width, "  ") : [theme.fg("muted", finished(a) ? "  (none)" : "  (pending)")]),
 		];
 		scroll = Math.max(0, Math.min(scroll, lines.length - height));
 		return lines.slice(scroll, scroll + height).map(l => fit(l, width)).concat(Array(height).fill(" ".repeat(width))).slice(0, height);
