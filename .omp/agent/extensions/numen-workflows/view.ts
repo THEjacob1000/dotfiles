@@ -172,15 +172,20 @@ export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { 
 		if (!agents.length) return [fit(theme.fg("muted", filter ? `  no ${FILTER_NAMES[filter]} agents` : "  no agents yet"), width), ...Array(height - 1).fill(blank)];
 		agentCursor = Math.min(agentCursor, agents.length - 1);
 		const top = Math.max(0, Math.min(agentCursor - Math.floor(height / 2), agents.length - height));
-		const labelWidth = Math.min(narrow ? width - 4 : 40, Math.max(...agents.map(a => visibleWidth(a.label))));
+		const facts = (a: AgentRecord): string =>
+			[a.model, a.status === "queued" ? undefined : `${tokens(a.tokens)} tokens`, a.attempt > 1 ? `retry ${a.attempt - 1}` : undefined].filter(Boolean).join(" · ");
+		// Wide rows give the label whatever the facts and elapsed columns leave: cursor, glyph and gaps take 7 cells.
+		const room = narrow
+			? width - 4
+			: Math.max(12, width - 7 - Math.max(...agents.map(a => visibleWidth(facts(a)))) - Math.max(...agents.map(a => visibleWidth(elapsed(a)))));
+		const labelWidth = Math.min(room, Math.max(...agents.map(a => visibleWidth(a.label))));
 		return agents.slice(top, top + height).map((a, i) => {
 			const on = top + i === agentCursor;
 			const focused = on && level !== "phases";
 			const label = fit(a.label, labelWidth);
 			const name = narrow ? (on ? theme.fg("accent", label) : label) : focused ? theme.bold(label) : a.status === "queued" ? theme.fg("muted", label) : label;
 			if (narrow) return fit(`${cursor(on)} ${glyph(a)} ${name}`, width);
-			const facts = [a.model, a.status === "queued" ? undefined : `${tokens(a.tokens)} tokens`, a.attempt > 1 ? `retry ${a.attempt - 1}` : undefined].filter(Boolean).join(" · ");
-			return fit(spread(`${cursor(focused)}${glyph(a)} ${name}  ${theme.fg("muted", facts)}`, theme.fg("muted", elapsed(a)), width - 1), width);
+			return fit(spread(`${cursor(focused)}${glyph(a)} ${name}  ${theme.fg("muted", facts(a))}`, theme.fg("muted", elapsed(a)), width - 1), width);
 		}).concat(Array(height).fill(blank)).slice(0, height);
 	};
 
