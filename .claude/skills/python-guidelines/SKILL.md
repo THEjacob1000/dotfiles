@@ -6,11 +6,15 @@ generated-by: numen-sync
 
 # Python guidelines
 
-Use Google's Python Style Guide as the default style reference. User instructions and the target repository's constraints take precedence. Apply guidance to the requested change without unrelated style churn. Keep the local no-suppression policy in force where Google's examples discuss disabling lint or typing diagnostics; fix the cause or report the blocker.
+Use Google's Python Style Guide as the default style reference. User instructions and the target
+repository's constraints take precedence. Apply guidance to the requested change without unrelated
+style churn. Keep the local no-suppression policy in force where Google's examples discuss disabling
+lint or typing diagnostics; fix the cause or report the blocker.
 
 ## Load only what the task needs
 
-For a concrete decision, choose the matching topic and read the excerpt that answers it. Resolve links from the installed skill directory.
+For a concrete decision, choose the matching topic and read the excerpt that answers it. Resolve
+links from the installed skill directory.
 
 | Task | Index |
 | --- | --- |
@@ -23,8 +27,15 @@ For a concrete decision, choose the matching topic and read the excerpt that ans
 | Comments, docstrings and TODOs | [Documentation](references/topics/docs.md) |
 | Type annotations and typing conventions | [Types](references/topics/types.md) |
 
-Cross-references inside excerpts point to pinned upstream pages. For another policy, search the local topic indexes for its heading and read that excerpt. Normal guideline lookup works offline.
+Cross-references inside excerpts point to pinned upstream pages. For another policy, search the
+local topic indexes for its heading and read that excerpt. Normal guideline lookup works offline.
 
-The excerpts retain Google's guidance and examples. Google-internal tools, packages and processes are context, not requirements for the target repository. Use its configured formatter, linter, type checker, dependency workflow and verification commands; don't add a tool or dependency merely because an example names it. Check supported Python versions before applying version-sensitive examples.
+The excerpts retain Google's guidance and examples. Google-internal tools, packages and processes
+are context, not requirements for the target repository. Use its configured formatter, linter, type
+checker, dependency workflow and verification commands; don't add a tool or dependency merely
+because an example names it. Check supported Python versions before applying version-sensitive
+examples.
 
-The pinned original, source hashes and license live in [upstream.json](references/google/upstream.json) and [LICENSE](references/google/LICENSE). Read the original only when auditing or updating the excerpts.
+The pinned original, source hashes and license live in
+[upstream.json](references/google/upstream.json) and [LICENSE](references/google/LICENSE). Read the
+original only when auditing or updating the excerpts.

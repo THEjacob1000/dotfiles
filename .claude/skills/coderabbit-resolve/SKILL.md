@@ -6,16 +6,22 @@ generated-by: numen-sync
 
 # CodeRabbit Feedback
 
-Two jobs: fix the valid findings, and post a reply on the PR for each finding you *didn't* fix. Skipping silently is the failure mode this skill exists to prevent.
+Two jobs: fix the valid findings, and post a reply on the PR for each finding you *didn't* fix.
+Skipping silently is the failure mode this skill exists to prevent.
 
 ## 1. Work the findings
-Verify each against current code. Fix the still-valid ones with minimal diffs, run lint + typecheck + tests, commit per the jj flow. Keep a running list of skipped findings: file, line, the CodeRabbit text, and a one-line reason (stale, false positive, out of scope, disagree + why).
+
+Verify each against current code. Fix the still-valid ones with minimal diffs, run lint +
+typecheck + tests, commit per the jj flow. Keep a running list of skipped findings: file, line, the
+CodeRabbit text, and a one-line reason (stale, false positive, out of scope, disagree + why).
 
 ## 2. Find the PR
+
 `pr-prep` prints `repo:` and `pr:`, use those.
 `pr: none` or no bookmark → do the fixes, report the skipped list in chat, post nothing.
 
 ## 3. Reply, skipped findings ONLY
+
 Never reply to a finding you actioned. The commit is the reply.
 
 Reply **only** to findings that have their own inline thread. Nitpicks, "Outside diff comments",
@@ -23,24 +29,37 @@ and anything from the review summary have no thread, posting those turns into on
 block comment on the PR, which is the wrong shape. Skipped findings of that kind go in the chat
 report only. If a lookup finds no matching thread, that's the same case: don't post it.
 
-```
+```text
 gh api "repos/{owner}/{repo}/pulls/<n>/comments" --paginate \
   --jq '.[] | select(.user.login=="coderabbitai[bot]") | {id, path, line, body: .body[0:160]}'
 ```
-Match by path + line + a distinctive phrase from the pasted finding. Then one reply per skipped finding:
-```
+
+Match by path + line + a distinctive phrase from the pasted finding. Then one reply per skipped
+finding:
+
+```text
 gh api --method POST "repos/{owner}/{repo}/pulls/<n>/comments/<comment_id>/replies" -F body=@reply.txt
 ```
-The PR number is required in that path. `pulls/comments/<id>/replies` without it 404s.
-Never fall back to `gh pr comment` for a thread-less finding. Don't resolve the conversations; leave them for Jacob.
+
+The PR number is required in that path. `pulls/comments/<id>/replies` without it 404s. Never fall
+back to `gh pr comment` for a thread-less finding. Don't resolve the conversations; leave them for
+Jacob.
 
 ## Voice
-Follow **write-as-jacob**, the source of truth for voice and reply substance. Answer the skipped finding with the repository fact or scope reason the bot is missing. `voice-lint` checks mechanical publishing rules, not whether the reply sounds like Jacob or answers the concern.
 
-For real bot-reply examples and the distinction between scope and applicability, use that skill's reply genre and exemplars rather than a canned verdict template.
+Follow **write-as-jacob**, the source of truth for voice and reply substance. Answer the skipped
+finding with the repository fact or scope reason the bot is missing. `voice-lint` checks mechanical
+publishing rules, not whether the reply sounds like Jacob or answers the concern.
+
+For real bot-reply examples and the distinction between scope and applicability, use that skill's
+reply genre and exemplars rather than a canned verdict template.
 
 ## Boundary
-Invoking this skill is the ask to post *these replies only*. It does not cover a push, creating or merging a PR, or editing the PR body; those need their own ask under `jj-pr-flow`.
+
+Invoking this skill is the ask to post *these replies only*. It does not cover a push, creating or
+merging a PR, or editing the PR body; those need their own ask under `jj-pr-flow`.
 
 ## Report
-Fixed: n (one line each). Skipped: n, each with its reason and the reply URL, or "no thread, chat only" for nitpick/outside-diff findings.
+
+Fixed: n (one line each). Skipped: n, each with its reason and the reply URL, or "no thread, chat
+only" for nitpick/outside-diff findings.

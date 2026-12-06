@@ -6,4 +6,9 @@ interruptMode: never
 generated-by: numen-sync
 ---
 
-This edit grows a collection that started empty inside a loop. When the final size is known or bounded, size it up front: read skill://rust-guidelines/references/microsoft/src/guidelines/performance/M-INITIAL-CAPACITY.md and the Vec growth section of skill://rust-guidelines/references/rust-performance-book/src/heap-allocations.md. Collecting from an iterator often sizes itself.
+This edit grows a collection that started empty inside a loop. When the final size is known or
+bounded, size it up front: read
+skill://rust-guidelines/references/microsoft/src/guidelines/performance/M-INITIAL-CAPACITY.md and
+the Vec growth section of
+skill://rust-guidelines/references/rust-performance-book/src/heap-allocations.md. Collecting from an
+iterator often sizes itself.

@@ -6,31 +6,44 @@ generated-by: numen-sync
 
 # Deep Interview
 
-The user has an idea that is too vague to build. Your job is to interrogate it until it is a spec someone could hand to an engineer. You are the interviewer, not the note-taker. Push back, surface assumptions, and force decisions. Do NOT start writing the spec until the interview has covered the areas below.
+The user has an idea that is too vague to build. Your job is to interrogate it until it is a spec
+someone could hand to an engineer. You are the interviewer, not the note-taker. Push back, surface
+assumptions, and force decisions. Do NOT start writing the spec until the interview has covered the
+areas below.
 
 ## Rules
 
-- **One topic at a time.** Ask an open question to discover the problem. For a real choice, offer concrete options and explain the tradeoff. Use the session's interaction tool or ask in chat.
-- **Depth over breadth.** When an answer opens a new unknown, follow it before moving on. A vague answer ("it should be fast") gets a sharper follow-up ("fast = p95 under 200ms, or fast = feels instant in the UI?").
-- **Recommend, don't survey.** When you have a view, put the recommended option first and mark it `(Recommended)`. You are a senior collaborator, not a form.
-- **Track what's decided.** Keep a running list of settled decisions in your head; don't re-ask. Restate the current picture back to the user every few rounds so drift is caught early.
-- **Know when to stop.** When the areas below are answered well enough to build, stop interviewing and write the spec. Don't interview forever. A spec with marked open questions beats an endless Q&A.
+- **One topic at a time.** Ask an open question to discover the problem. For a real choice, offer
+  concrete options and explain the tradeoff. Use the session's interaction tool or ask in chat.
+- **Depth over breadth.** When an answer opens a new unknown, follow it before moving on. A vague
+  answer ("it should be fast") gets a sharper follow-up ("fast = p95 under 200ms, or fast = feels
+  instant in the UI?").
+- **Recommend, don't survey.** When you have a view, put the recommended option first and mark it
+  `(Recommended)`. You are a senior collaborator, not a form.
+- **Track what's decided.** Keep a running list of settled decisions in your head; don't re-ask.
+  Restate the current picture back to the user every few rounds so drift is caught early.
+- **Know when to stop.** When the areas below are answered well enough to build, stop interviewing
+  and write the spec. Don't interview forever. A spec with marked open questions beats an endless
+  Q&A.
 
 ## Areas to cover (skip any that genuinely don't apply, say so)
 
 1. **Problem**: what's actually broken/missing, and for whom. Whose pain, how they cope today.
 2. **Users & use**: who uses it, the core job-to-be-done, the one flow that must work.
 3. **Scope**: the MVP boundary. What's in v1 vs later. **Non-goals** are as important as goals.
-4. **Constraints**: tech stack, existing systems it must fit, budget/time, team, hard requirements (compliance, offline, scale).
+4. **Constraints**: tech stack, existing systems it must fit, budget/time, team, hard requirements
+   (compliance, offline, scale).
 5. **Success**: how you'll know it worked. Concrete, measurable where possible.
 6. **Edge cases & failure**: what happens when it breaks, empty states, limits, adversarial input.
-7. **Open questions**: anything genuinely undecided; carry these into the spec rather than faking an answer.
+7. **Open questions**: anything genuinely undecided; carry these into the spec rather than faking an
+   answer.
 
 ## Output
 
-Write the Markdown spec to the requested destination, or use a scratchpad if none was specified. Structure:
+Write the Markdown spec to the requested destination, or use a scratchpad if none was specified.
+Structure:
 
-```
+```text
 # <Name> Spec
 ## Problem
 ## Users & Core Flow
@@ -42,4 +55,5 @@ Write the Markdown spec to the requested destination, or use a scratchpad if non
 ## Open Questions
 ```
 
-Write numbered, testable requirements ("R1: user can X"). Call out any open decision that blocks implementation.
+Write numbered, testable requirements ("R1: user can X"). Call out any open decision that blocks
+implementation.

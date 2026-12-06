@@ -20,17 +20,16 @@ The shared board lives in the common JJ repository, outside disposable workspace
 The helper returns a generation; CLI actions use `TASK@GENERATION` so stale commands
 cannot change a replacement task. Actual OMP session identity is supplied by the tool.
 
-Implement and run the repository's own checks and independent review. Use `prepare`
-to rebase task work onto current local main in the same workspace in either landing mode. Resolve both
-textual and semantic conflicts, then prepare and revalidate the exact settled tip.
-Changing the base invalidates previous checks/review even when no conflict appears.
-Use `land` with the observed base and checked/reviewed tip. Land on the repository's
-configured target (feature bookmark by default; local main only where the repo opts
-in with `numen cowork land-target main`). Let `land` derive the bookmark from the
-task id or supply a `feat/`, `fix/`, `chore/` or `refactor/` name with a short
-kebab-case slug and no ticket ID. It rejects conflicts, blank descriptions and
-stale main. If main moves, prepare and revalidate before retrying. Landing is local;
-the `cowork` task grants no push authority.
+Implement and run the repository's own checks and independent review. Use `prepare` to rebase task
+work onto current local main in the same workspace in either landing mode. Resolve both textual and
+semantic conflicts, then prepare and revalidate the exact settled tip. Changing the base invalidates
+previous checks/review even when no conflict appears. Use `land` with the observed base and
+checked/reviewed tip. Land on the repository's configured target (feature bookmark by default; local
+main only where the repo opts in with `numen cowork land-target main`). Let `land` derive the
+bookmark from the task id or supply a `feat/`, `fix/`, `chore/` or `refactor/` name with a short
+kebab-case slug and no ticket ID. It rejects conflicts, blank descriptions and stale main. If main
+moves, prepare and revalidate before retrying. Landing is local; the `cowork` task grants no push
+authority.
 
 After landing, stop accessing the task workspace and wait for its known cooperating
 users to release it. Additional users must register with `join` before access and
@@ -69,11 +68,11 @@ steal another session's task or manufacture its release. Interrupted publication
 reconciled against the recorded landing target; interrupted cleanup reuses its exact retained plan.
 Quota, cancellation and crashes leave the task advertised for recovery.
 
-The extension blocks this session's native `goal complete` while its task remains
-unfinished. Native OMP goals own continuation and respect pause, cancellation and budget stops.
-The extension cannot prevent arbitrary session termination. Tool/shell interception is not a security
-boundary. Completion means verified work is on its landing target, task workspace cleanup
-and redundant-lineage retirement succeeded, and the task board entry was cleared.
+The extension blocks this session's native `goal complete` while its task remains unfinished. Native
+OMP goals own continuation and respect pause, cancellation and budget stops. The extension cannot
+prevent arbitrary session termination. Tool/shell interception is not a security boundary.
+Completion means verified work is on its landing target, task workspace cleanup and
+redundant-lineage retirement succeeded, and the task board entry was cleared.
 
 Legacy `.jj/repo/numen-cowork` SQLite state is preserved and is not silently migrated.
 Old owner, candidate, receipt and queue commands are unavailable. Before using a legacy

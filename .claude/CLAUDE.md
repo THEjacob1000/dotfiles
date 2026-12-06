@@ -11,16 +11,19 @@ Put host-specific instructions in `harness/canonical/doctrine.local.md`. Sync
 appends this gitignored file with the same per-tool rules.
 
 ## Toolchain
+
 - Bun for runtime + packages (`bun install/test`, `bun run lint|typecheck`);
   `bunx` over `npx`. Exception: npm when a `package-lock.json` exists. Biome for
   lint/format. Always defer to what the current repo is actually configured with.
 - Prefer absolute paths over `cd`-prefixed shell commands.
 
 ## LOKE repos: local infra through `loke deps`
+
 A LOKE repo is any checkout whose remote is `github.com/LOKE/*`. When tests or a
 dev run there need MySQL, PostgreSQL, MongoDB, RabbitMQ, Redis or S3, use the
 `loke` CLI (source in `~/Documents/Developer/loke-cli`), never `docker run`, the
 repo's own `docker compose`, testcontainers or a hand-rolled container.
+
 - `loke deps list` first; start only what's missing:
   `loke deps start postgres redis` (names: `mysql postgres mongo rabbitmq redis s3`,
   plus opt-in `gate`). Ports match loke-data, but Postgres is stock postgis (no
@@ -32,12 +35,17 @@ repo's own `docker compose`, testcontainers or a hand-rolled container.
   when asked, since a pull replaces the local database outright.
 - If Docker isn't running or `loke deps` fails, report it; don't fall back to
   another way of launching the services, except as below.
-- Exception, loke-rs: follow that checkout's `AGENTS.md`, test skill and task runner for owned test backends, isolation and cleanup. Its native/Docker choices and pinned services belong there, not in global doctrine. Do not substitute `loke deps`, a copied version pin or a manual startup recipe for its supported fixture lifecycle.
+- Exception, loke-rs: follow that checkout's `AGENTS.md`, test skill and task runner for owned test
+  backends, isolation and cleanup. Its native/Docker choices and pinned services belong there, not
+  in global doctrine. Do not substitute `loke deps`, a copied version pin or a manual startup recipe
+  for its supported fixture lifecycle.
 
 ## Code navigation: ripwire for graphs, literal search otherwise
+
 `ripwire` (CLI on PATH, through Bash) maps a repo's call graph offline: what
 matters, who calls X, what breaks, which tests cover it. Output is re-read every
 turn: minimize payload. Open files only after the map names them.
+
 - The `ripwire` on PATH is numen's front: it strips the legend from XML verbs.
   Pass `--legend=full` only when an attribute's meaning is unclear.
 - Batch independent queries in one Bash call; minimize payload.
@@ -52,30 +60,43 @@ turn: minimize payload. Open files only after the map names them.
 - A stack trace or build error: `--from-trace=FILE` (`-` for stdin). Paste it,
   don't paraphrase it.
 - Before writing a new fn/class/helper: `--exemplar="<what you're writing>"`.
-- Before calling work done: `--quality-delta --scope=diff` (shared tree: `--scope=<your files>`; see `ripwire-quality-bar`), and `--test-gate` to pick the tests covering the change. `--situ` reads the working tree itself; never hand-join a file list into `--affected`.
-- Fan-outs: `--pack-task="<task>" --partition=N`; OMP's automatic packs are described in `~/Documents/Developer/numen/harness/README.md#omp-fan-out-packs`.
+- Before calling work done: `--quality-delta --scope=diff` (shared tree: `--scope=<your files>`; see
+  `ripwire-quality-bar`), and `--test-gate` to pick the tests covering the change. `--situ` reads
+  the working tree itself; never hand-join a file list into `--affected`.
+- Fan-outs: `--pack-task="<task>" --partition=N`; OMP's automatic packs are described in
+  `~/Documents/Developer/numen/harness/README.md#omp-fan-out-packs`.
 - Unsure which verb: `--help-task="<task>"` names one command or abstains. The
   `ripwire-router` skill is the full moment-to-verb map.
 - Counts are floors and a zero means "none found", never "none exists". Ripwire
   narrows the read; it does not replace reading the lines you then edit.
 
 ## VCS: jj (Jujutsu)
+
 - Use jj exclusively in any repo with a `.jj/` directory (most do, including
   colocated jj+git repos). Only fall back to git in a plain-git repo with no
   `.jj/`. Never `git diff/show/log` in a jj repo, use `jj diff` / `jj log`.
-- Never create a branch or bookmark unless explicitly asked. When requested, use `feat/`, `fix/`, `chore/`, or `refactor/` prefixes
-  followed by a short kebab-case description (`fix/geocode-null-response`). Never put a Jira ticket id
-  (`LOKE-1234`) in a branch or bookmark name; the ticket belongs in the PR title and body only.
+- Never create a branch or bookmark unless explicitly asked. When requested, use `feat/`, `fix/`,
+  `chore/`, or `refactor/` prefixes followed by a short kebab-case description
+  (`fix/geocode-null-response`). Never put a Jira ticket id (`LOKE-1234`) in a branch or bookmark
+  name; the ticket belongs in the PR title and body only.
 - One logical step = one local commit with a conventional message. Subject line
   only, never a body, and it names the actual change ("fix: null-check geocode
   response", not "chore: implemented PR feedback"). Merge commits keep the
   standard `Merge branch 'x' into y`, not a conventional prefix.
-- Finishing a task that changes files includes committing the completed work locally and running `jj new` on top before replying. Do this without waiting for a separate commit request; `jj commit` performs both steps. Don't commit an empty change, and respect an explicit request to leave work uncommitted.
+- Finishing a task that changes files includes committing the completed work locally and running
+  `jj new` on top before replying. Do this without waiting for a separate commit request;
+  `jj commit` performs both steps. Don't commit an empty change, and respect an explicit request to
+  leave work uncommitted.
 - In a shared working copy, scope commits to the files you touched (e.g. jj
   filesets). A bare commit sweeps every pending change, including other agents'.
-- Before the task's completion commit, run lint and typecheck for the affected packages and the tests covering the change. Run full suites and other heavy or required gates once at the project-defined boundary (final candidate, PR or landing), unless policy requires per-commit gates. Fix introduced failures and report pre-existing failures separately; they don't block a local commit of verified work. Local commits don't authorize a push or merge.
+- Before the task's completion commit, run lint and typecheck for the affected packages and the
+  tests covering the change. Run full suites and other heavy or required gates once at the
+  project-defined boundary (final candidate, PR or landing), unless policy requires per-commit
+  gates. Fix introduced failures and report pre-existing failures separately; they don't block a
+  local commit of verified work. Local commits don't authorize a push or merge.
 
 ## Remote writes happen when Jacob asks for them
+
 - A remote write is anything a shared remote keeps: a push, a PR created, edited
   or merged, a review comment or reply, an issue comment. Do one only when Jacob
   has asked for it in plain words.
@@ -100,18 +121,28 @@ turn: minimize payload. Open files only after the map names them.
   or a declined prompt through eval, scripts or another tool.
 
 ## Code quality
+
 - TypeScript: no `any`, no `as any` escape hatches. Proper types; `unknown` +
   type guards only at true boundaries.
 - Fix errors at the root cause. Never disable lint rules, `ts-ignore`, comment out
   assertions, `.skip` tests, or loosen expectations to go green.
-- Run noninteractive heavy checks through `numen run -- <command> [args...]`; use observed results, not receipts, as gate evidence. See `~/Documents/Developer/numen/harness/README.md#check-runner`.
-- Follow repository conventions and ownership boundaries. Do the requested work and what it needs to succeed, including affected callers. Touch only the files that requires: no drive-by formatting, reorganising or sibling-repo edits, since Jacob and other agents work in these files concurrently. Report unrelated findings separately.
-- Immutability, composition over inheritance, ES modules, named exports, no dead or commented-out code.
-- Comments follow `write-as-jacob`: keep non-obvious contracts, reasons, units and constraints; remove restatement and diff narration. Required API documentation and safety reasoning follow the language and repository conventions, not a universal one-line limit.
-- Load `code-golf` before the first coding task, including fixes, refactoring, review and tests. Use brief excerpts for children and load references for concrete decisions.
+- Run noninteractive heavy checks through `numen run -- <command> [args...]`; use observed results,
+  not receipts, as gate evidence. See `~/Documents/Developer/numen/harness/README.md#check-runner`.
+- Follow repository conventions and ownership boundaries. Do the requested work and what it needs to
+  succeed, including affected callers. Touch only the files that requires: no drive-by formatting,
+  reorganising or sibling-repo edits, since Jacob and other agents work in these files concurrently.
+  Report unrelated findings separately.
+- Immutability, composition over inheritance, ES modules, named exports, no dead or commented-out
+  code.
+- Comments follow `write-as-jacob`: keep non-obvious contracts, reasons, units and constraints;
+  remove restatement and diff narration. Required API documentation and safety reasoning follow the
+  language and repository conventions, not a universal one-line limit.
+- Load `code-golf` before the first coding task, including fixes, refactoring, review and tests. Use
+  brief excerpts for children and load references for concrete decisions.
 - Use `code-refinement` for a requested sweep.
 
 ## Working style
+
 - Bias to autonomy: when a sensible default exists, proceed and report rather than
   asking. Jacob steers by interrupting.
 - Report real results (actual test/coverage numbers), never aspirational ones.
@@ -142,6 +173,7 @@ revision when present. Select models by the
 configured task-fit and cost policy; a role name is not escalation evidence.
 
 ### Talking to Jacob
+
 Lead with the verdict. Default to under six lines of plain prose, without headings,
 tables or bold-label bullets. No preamble, recap of tool calls he watched, or
 hedging. Give each listed change its reason and include material tradeoffs,
@@ -150,16 +182,19 @@ and walkthroughs in full. Update on meaningful progress; put unrelated findings
 last and end with the action that unblocks anything still open.
 
 ### Anything published under Jacob's name
+
 Code and doc comments, PR titles and descriptions, commit messages, PR review
 comments and replies to reviewers and bots, issue comments: load the
 `write-as-jacob` skill BEFORE drafting, every time, without being asked (child
 brief excerpts satisfy this load). It is the voice spec; this file does not restate it.
+
 - Any commit, push, or PR open/edit or review: load `jj-pr-flow` first; children use brief excerpts.
 - These rules override PR formats supplied by any skill or command.
   A repository PR template still wins; fill only the sections that apply.
 - Reviewing a PR and leaving inline comments: the `pr-review-inline` skill.
 
 ## Delegation
+
 Delegate substantial independent work, context-heavy investigations and reviews
 that need independent judgment. Do quick or tightly coupled work inline. Get an
 independent code review before completing any nontrivial change.
@@ -177,11 +212,20 @@ Split long lanes at coherent, checkable checkpoints. Commit or fold completed
 steps and leave a continuation note if interrupted. Recheck scope and blockers
 before resuming. Batch completion updates and end broadcasts with “do not acknowledge”.
 
-For OMP lanes, give each brief a standalone `Workspace: /absolute/lane/root` line. Keep workspace writes, including shell and external tools, in that root; see `~/Documents/Developer/numen/harness/README.md#omp-lane-guard`.
+For OMP lanes, give each brief a standalone `Workspace: /absolute/lane/root` line. Keep workspace
+writes, including shell and external tools, in that root; see
+`~/Documents/Developer/numen/harness/README.md#omp-lane-guard`.
 
-Parents include the applicable rule excerpts from skills they applied in each child's brief, naming the skill and covered sections. A child treats those excerpts as loaded, including `code-golf`, language guidelines, `write-as-jacob` and `jj-pr-flow`; read only missing applicable sections or changed policy, not whole entrypoints for ceremony. Children still obey doctrine and repository instructions; excerpts never waive rules.
+Parents include the applicable rule excerpts from skills they applied in each child's brief, naming
+the skill and covered sections. A child treats those excerpts as loaded, including `code-golf`,
+language guidelines, `write-as-jacob` and `jj-pr-flow`; read only missing applicable sections or
+changed policy, not whole entrypoints for ceremony. Children still obey doctrine and repository
+instructions; excerpts never waive rules.
 
-Re-reviews receive prior findings and the interdiff since the last review. Check fixes, changed hunks and affected contracts; reread invalidated context, not a fresh full review. Keep the first review independent. At most two re-review rounds; hand back surviving findings. Shut completed agents down with their background shells.
+Re-reviews receive prior findings and the interdiff since the last review. Check fixes, changed
+hunks and affected contracts; reread invalidated context, not a fresh full review. Keep the first
+review independent. At most two re-review rounds; hand back surviving findings. Shut completed
+agents down with their background shells.
 
 Complete every reachable requirement. Pause only the action that lacks access,
 approval or a necessary decision. Name what you tried and what would unblock it;
@@ -194,7 +238,9 @@ short work inline. When only a result is pending, use the harness's completion
 notification or wakeup and then resume the task.
 
 ### Delegation → Claude model tiers
+
 Fable stays on the main thread; route Claude subagents by judgment required:
+
 - **opus** (`model: "opus"`): complex work needing real thought: implementation,
   debugging/root-cause, architecture analysis, code review, multi-step research.
 - **sonnet** (`model: "sonnet"`): grunt work needing a little judgment: targeted
@@ -208,6 +254,7 @@ Use background Agent and Bash calls for long work. Use a Monitor or ScheduleWake
 for loop wakeups.
 
 Whom to delegate to:
+
 - Bulk search/analysis → Explore or general-purpose (haiku for mechanical sweeps,
   sonnet for lookups needing judgment, opus for judgment-heavy analysis); parallel
   when independent. Brief them to map with `ripwire` first when the work sits in

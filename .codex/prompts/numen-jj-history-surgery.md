@@ -4,7 +4,8 @@ Rewrite jj history that already exists. Use whenever Jacob says "time travel", "
 
 # jj history surgery
 
-"Time travel" means: the work exists, it is in the wrong shape, put it in the right shape. Nothing here needs a push, and none of it is allowed to do one.
+"Time travel" means: the work exists, it is in the wrong shape, put it in the right shape. Nothing
+here needs a push, and none of it is allowed to do one.
 
 ## Look before you cut
 
@@ -15,11 +16,14 @@ jj diff -r <change-id>     # one change
 jj st                      # what's loose in the working copy
 ```
 
-Use change IDs for revisions that survive rewrites. After a split, squash or abandon, check which IDs remain and which are new.
+Use change IDs for revisions that survive rewrites. After a split, squash or abandon, check which
+IDs remain and which are new.
 
 ## Putting loose work into the right commit
 
-`jj absorb` is the one to reach for first. It takes the working copy and pushes each hunk into the ancestor that last touched those lines, which is exactly "absorb these into the relevant changes". Hunks it can't attribute stay behind in the working copy.
+`jj absorb` is the one to reach for first. It takes the working copy and pushes each hunk into the
+ancestor that last touched those lines, which is exactly "absorb these into the relevant changes".
+Hunks it can't attribute stay behind in the working copy.
 
 ```sh
 jj absorb                     # auto-distribute what it can
@@ -35,7 +39,8 @@ jj squash -i --into <rev>           # pick hunks interactively
 jj squash <path>... --into <rev>    # only these files
 ```
 
-Path scoping matters in a shared working copy. Another agent's pending edits are in there too, and a bare squash sweeps them in.
+Path scoping matters in a shared working copy. Another agent's pending edits are in there too, and a
+bare squash sweeps them in.
 
 ## Reshaping the stack
 
@@ -50,15 +55,20 @@ jj edit <rev>                        # work directly inside an old change
 jj abandon <rev>                     # drop a change, keeping its descendants
 ```
 
-After `jj edit <rev>`, run `jj new` before starting the next unit or the next edit piles into that same old change.
+After `jj edit <rev>`, run `jj new` before starting the next unit or the next edit piles into that
+same old change.
 
-Conflicts are recorded in the commits rather than blocking the command, so a rebase "succeeds" with conflicts inside it. Always `jj log` afterwards and resolve what's marked, rather than assuming a clean exit means clean history.
+Conflicts are recorded in the commits rather than blocking the command, so a rebase "succeeds" with
+conflicts inside it. Always `jj log` afterwards and resolve what's marked, rather than assuming a
+clean exit means clean history.
 
 ## "Why are these commits immutable"
 
-jj protects `immutable_heads()`, their ancestors and the root. On an immutable error, read `jj help -k revsets` and inspect the configured alias; immutability alone doesn't prove publication.
+jj protects `immutable_heads()`, their ancestors and the root. On an immutable error, read
+`jj help -k revsets` and inspect the configured alias; immutability alone doesn't prove publication.
 
-Check ownership and publication. Changing the immutability policy or rewriting published history requires Jacob's separate approval; neither authorizes a push.
+Check ownership and publication. Changing the immutability policy or rewriting published history
+requires Jacob's separate approval; neither authorizes a push.
 
 ## Undo
 
@@ -70,7 +80,10 @@ jj op restore <operation-id> # put the repo back exactly as it was
 jj undo                      # just the last operation
 ```
 
-Two limits worth knowing before you rely on it. It cannot undo anything that left the machine, so a push is not recoverable this way. And `jj restore <path>` is a different command entirely: it reverts the file to its parent state, discarding your edit, rather than undoing a diff you applied. Save `jj diff --git > /tmp/x.patch` before any restore you are unsure about.
+Two limits worth knowing before you rely on it. It cannot undo anything that left the machine, so a
+push is not recoverable this way. And `jj restore <path>` is a different command entirely: it
+reverts the file to its parent state, discarding your edit, rather than undoing a diff you applied.
+Save `jj diff --git > /tmp/x.patch` before any restore you are unsure about.
 
 ## Stacked PRs
 
@@ -81,4 +94,6 @@ jj bookmark create feat/<name> -r <change-id>
 jj log -r 'main..@' -T 'change_id.short() ++ " " ++ bookmarks ++ " " ++ description.first_line() ++ "\n"'
 ```
 
-Verify every change in the stack has a bookmark and the order matches the intended PR bases. Reshaping the stack is local; separate requests to push or open a PR follow `jj-pr-flow` and do not waive checks.
+Verify every change in the stack has a bookmark and the order matches the intended PR bases.
+Reshaping the stack is local; separate requests to push or open a PR follow `jj-pr-flow` and do not
+waive checks.

@@ -46,7 +46,7 @@ export function dockRows(theme: ExtensionTheme, runs: WorkflowRun[], width: numb
 	const dim = (text: string) => theme.fg("dim", text);
 	const content = Math.max(0, width - 2);
 	const title = `${theme.style("strong", theme.fg("accent", "Workflows"))}${dim(`${symbol("sep.dot")}${runs.length} running`)}`;
-	const rows = ["", ` ${spread(title, dim("/workflows"), content)}`];
+	const rows = ["", ` ${spread(title, dim("click or /workflows"), content)}`];
 	runs.forEach((run, i) => {
 		const s = run.state;
 		const last = i === runs.length - 1;

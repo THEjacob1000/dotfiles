@@ -1,8 +1,11 @@
 # FFI (supplementary)
 
-Community reference: [type safety](../rust-api-guidelines/src/type-safety.md). Read only the relevant sections and compatible Microsoft additions below.
+Community reference: [type safety](../rust-api-guidelines/src/type-safety.md). Read only the
+relevant sections and compatible Microsoft additions below.
 
-For unsafe code, also read the [Reference UB rules](../rust-reference/src/behavior-considered-undefined.md) and [unsafety](../rust-reference/src/unsafety.md).
+For unsafe code, also read the
+[Reference UB rules](../rust-reference/src/behavior-considered-undefined.md) and
+[unsafety](../rust-reference/src/unsafety.md).
 
 - [M-FFI-NAMING: FFI crates follow established naming conventions](../microsoft/src/guidelines/ffi/M-FFI-NAMING.md)
 - [M-FFI-TRANSLATES: Business logic belongs in core crates, FFI only translates](../microsoft/src/guidelines/ffi/M-FFI-TRANSLATES.md)

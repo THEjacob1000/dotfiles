@@ -4,23 +4,42 @@ Design, redesign, critique, polish or animate a frontend or native mobile app in
 
 # Frontend design
 
-Route the task to one upstream skill, read its `SKILL.md`, and follow it. Load only the skill the task needs; don't read every source or blend rules from several of them. The one exception is Modern Web Guidance, which decides how web code is built rather than how it looks, so it runs alongside whichever design skill is routed (see Web platform below).
+Route the task to one upstream skill, read its `SKILL.md`, and follow it. Load only the skill the
+task needs; don't read every source or blend rules from several of them. The one exception is Modern
+Web Guidance, which decides how web code is built rather than how it looks, so it runs alongside
+whichever design skill is routed (see Web platform below).
 
-The upstream skills live in live checkouts under `~/.local/share/numen/upstream` (`$NUMEN_UPSTREAM_DIR` when set), refreshed daily by `numen-upstream-skills`. If a path below is missing, run `numen-upstream-skills` once, then retry. Relative links inside an upstream skill resolve against that skill's own directory.
+The upstream skills live in live checkouts under `~/.local/share/numen/upstream`
+(`$NUMEN_UPSTREAM_DIR` when set), refreshed daily by `numen-upstream-skills`. If a path below is
+missing, run `numen-upstream-skills` once, then retry. Relative links inside an upstream skill
+resolve against that skill's own directory.
 
-The user's brief, the project's own design system and its DESIGN.md or PRODUCT.md win over any upstream default. The upstream skills disagree with each other on fonts, motion and layout; when two apply, the one routed below owns the decision.
+The user's brief, the project's own design system and its DESIGN.md or PRODUCT.md win over any
+upstream default. The upstream skills disagree with each other on fonts, motion and layout; when two
+apply, the one routed below owns the decision.
 
 ## One design system
 
-The product should look like one team built it, not like each page was designed on its own. This applies under every route below.
+The product should look like one team built it, not like each page was designed on its own. This
+applies under every route below.
 
-- Before writing UI, find what already exists: the design-system package or `components/ui` directory, the tokens (CSS variables, Tailwind theme, or the native app's theme and asset catalog), and the nearest sibling screen doing a similar job. Match them.
-- Compose existing components. When one almost fits, add a variant or prop to it rather than writing a near-duplicate beside it.
-- Colour, spacing, type size, radius, shadow and motion duration come from tokens. If a value is genuinely missing, add it to the token set, never inline it in one component.
-- The same job gets the same component and the same words everywhere: one button hierarchy, one dialog, one page header, one way to show loading, empty and error states. No native `confirm()` or `alert()` where the system has a dialog.
-- When the pattern you need exists only inline on another page, lift it into a shared component and use it from both places. If repointing the other page widens the change, use the shared component in your surface and say the old copy is left to migrate.
-- No design system yet: define the tokens and the few primitives the surface needs first, then build the surface from them.
-- Upstream advice to be distinctive or avoid a templated look applies to the system's tokens and primitives, not to one page forking them. A new surface gets its character from the system.
+- Before writing UI, find what already exists: the design-system package or `components/ui`
+  directory, the tokens (CSS variables, Tailwind theme, or the native app's theme and asset
+  catalog), and the nearest sibling screen doing a similar job. Match them.
+- Compose existing components. When one almost fits, add a variant or prop to it rather than writing
+  a near-duplicate beside it.
+- Colour, spacing, type size, radius, shadow and motion duration come from tokens. If a value is
+  genuinely missing, add it to the token set, never inline it in one component.
+- The same job gets the same component and the same words everywhere: one button hierarchy, one
+  dialog, one page header, one way to show loading, empty and error states. No native `confirm()` or
+  `alert()` where the system has a dialog.
+- When the pattern you need exists only inline on another page, lift it into a shared component and
+  use it from both places. If repointing the other page widens the change, use the shared component
+  in your surface and say the old copy is left to migrate.
+- No design system yet: define the tokens and the few primitives the surface needs first, then build
+  the surface from them.
+- Upstream advice to be distinctive or avoid a templated look applies to the system's tokens and
+  primitives, not to one page forking them. A new surface gets its character from the system.
 
 ## Route
 
@@ -43,7 +62,8 @@ Paths are relative to the upstream directory.
 | Make a web app feel native on a phone | `emil/skills/mobile-native/SKILL.md` |
 | Modernise legacy web platform code across a codebase, the look unchanged and no specific component named | `modern-web-guidance/skills/modern-web-guidance/SKILL.md`, its modernize-an-existing-codebase flow alone |
 
-These run only when the user asks for them by name, as their upstream frontmatter disables automatic invocation:
+These run only when the user asks for them by name, as their upstream frontmatter disables automatic
+invocation:
 
 | Request | Read |
 | --- | --- |
@@ -53,17 +73,40 @@ These run only when the user asks for them by name, as their upstream frontmatte
 
 ## Web platform
 
-Whenever a design route above produces HTML, CSS or client-side JavaScript, read `modern-web-guidance/skills/modern-web-guidance/SKILL.md` as well and follow its primary workflow: search and retrieve before writing that code, check the code against the guides after, then disclose. It steers dialogs, popovers, anchored tooltips, forms and validation, layout, colour, scroll and view-transition animation, accessibility and Core Web Vitals toward native platform features instead of hand-rolled JavaScript or a new dependency. The routed design skill still owns how the surface looks and moves; Modern Web Guidance owns which platform mechanism builds it. Native iOS and Android work skips it.
+Whenever a design route above produces HTML, CSS or client-side JavaScript, read
+`modern-web-guidance/skills/modern-web-guidance/SKILL.md` as well and follow its primary workflow:
+search and retrieve before writing that code, check the code against the guides after, then
+disclose. It steers dialogs, popovers, anchored tooltips, forms and validation, layout, colour,
+scroll and view-transition animation, accessibility and Core Web Vitals toward native platform
+features instead of hand-rolled JavaScript or a new dependency. The routed design skill still owns
+how the surface looks and moves; Modern Web Guidance owns which platform mechanism builds it. Native
+iOS and Android work skips it.
 
-The project's design system still wins. When the project already has a dialog or popover component, use it; the guide shapes that component's implementation when you build or extend it, not a second one beside it.
+The project's design system still wins. When the project already has a dialog or popover component,
+use it; the guide shapes that component's implementation when you build or extend it, not a second
+one beside it.
 
 ## Local differences
 
-- Impeccable's `<skill-base-dir>` is `impeccable/.omp/skills/impeccable` in the upstream directory. Its launcher downloads the engine binary it needs to `~/.impeccable` on first run.
-- In OMP, `/impeccable <command>` is numen's extension command: it hands you Impeccable's SKILL.md with the command as its arguments. When Impeccable tells the user to run `/impeccable <command>`, that's what it means.
-- Upstream "go all out" and "complete deliverable" instructions don't widen scope. A small styling fix stays small, and repository conventions and code-golf still apply to the code.
-- Verify on the rendered surface, not from the source alone: desktop and mobile widths on the web, each shipped device class from the simulator or emulator on native.
-- Every Modern Web Guidance CLI call, offline retries included, runs the installed `modern-web-guidance` binary with upstream's arguments, `--skill-version` included, in place of `npx -y modern-web-guidance@latest`. The global mise config installs it at `latest`; if it isn't on PATH, run `mise install npm:modern-web-guidance`. Its `npx`/`pnpx`, allowlisting and `NPM_CONFIG_CACHE` notes don't apply.
-- Where its framework notes cast new HTML attributes through `as any`, declare only the attributes the installed types lack, in one shared declaration file augmenting the framework's JSX or DOM types, and delete each once the types ship it. Redeclaring an attribute the types already have fails typecheck.
-- If Modern Web Guidance shaped the code, mention it once in the summary alongside the platform choice it informed.
-- A browser support policy the user states, or the project records in AGENTS.md or CLAUDE.md, decides which of its fallbacks apply; with none, use its Baseline defaults.
+- Impeccable's `<skill-base-dir>` is `impeccable/.omp/skills/impeccable` in the upstream directory.
+  Its launcher downloads the engine binary it needs to `~/.impeccable` on first run.
+- In OMP, `/impeccable <command>` is numen's extension command: it hands you Impeccable's SKILL.md
+  with the command as its arguments. When Impeccable tells the user to run `/impeccable <command>`,
+  that's what it means.
+- Upstream "go all out" and "complete deliverable" instructions don't widen scope. A small styling
+  fix stays small, and repository conventions and code-golf still apply to the code.
+- Verify on the rendered surface, not from the source alone: desktop and mobile widths on the web,
+  each shipped device class from the simulator or emulator on native.
+- Every Modern Web Guidance CLI call, offline retries included, runs the installed
+  `modern-web-guidance` binary with upstream's arguments, `--skill-version` included, in place of
+  `npx -y modern-web-guidance@latest`. The global mise config installs it at `latest`; if it isn't
+  on PATH, run `mise install npm:modern-web-guidance`. Its `npx`/`pnpx`, allowlisting and
+  `NPM_CONFIG_CACHE` notes don't apply.
+- Where its framework notes cast new HTML attributes through `as any`, declare only the attributes
+  the installed types lack, in one shared declaration file augmenting the framework's JSX or DOM
+  types, and delete each once the types ship it. Redeclaring an attribute the types already have
+  fails typecheck.
+- If Modern Web Guidance shaped the code, mention it once in the summary alongside the platform
+  choice it informed.
+- A browser support policy the user states, or the project records in AGENTS.md or CLAUDE.md,
+  decides which of its fallbacks apply; with none, use its Baseline defaults.

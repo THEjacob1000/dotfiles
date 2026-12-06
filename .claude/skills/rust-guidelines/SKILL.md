@@ -6,27 +6,41 @@ generated-by: numen-sync
 
 # Rust guidelines
 
-Precedence: user instructions and repository constraints (including configured lints), local policy, Google, then compatible community and Microsoft guidance. Apply it to the requested change, not unrelated restructuring. The [panic policy](references/typed-errors.md#panic-policy) overrides Google's "prefer `expect`" and developer-binary exception and Microsoft's M-PANIC-ON-BUG.
+Precedence: user instructions and repository constraints (including configured lints), local policy,
+Google, then compatible community and Microsoft guidance. Apply it to the requested change, not
+unrelated restructuring. The [panic policy](references/typed-errors.md#panic-policy) overrides
+Google's "prefer `expect`" and developer-binary exception and Microsoft's M-PANIC-ON-BUG.
 
 ## Local policy
 
-- Prefer exhaustive enums and constructible structs unless API evolution requires otherwise. See [checked invariants and API shape](references/design-and-concurrency.md#checked-invariants-and-api-shape).
-- Preserve typed failures and recovery distinctions. For error boundaries and absence/failure conversions, see the [error index](references/topics/errors.md).
+- Prefer exhaustive enums and constructible structs unless API evolution requires otherwise. See
+  [checked invariants and API shape](references/design-and-concurrency.md#checked-invariants-and-api-shape).
+- Preserve typed failures and recovery distinctions. For error boundaries and absence/failure
+  conversions, see the [error index](references/topics/errors.md).
 
 ## Traps agents fall into here
 
-- **JSON as a type system.** Deserialize into validated types at ingress; keep `serde_json::Value` for opaque payloads.
-- **Bool-shaped enums.** Name real states. For independent bools, see [lint exceptions](references/topics/universal.md) when the lint's premise is false.
-- **Unbounded reads.** Enforce a byte ceiling with limit-plus-one reads; reject overflow, check length prefixes and bound queues before allocation.
-- **Publishing before validation.** Validate the whole candidate first; replace durable files by temp write, sync and rename as required.
-- **Second parsers.** Reuse the owning argv, path, config or header parser; preserve wire and platform semantics.
-- **Wildcards on owned enums.** List variants; keep fallback handling for foreign non-exhaustive types and open wire values.
+- **JSON as a type system.** Deserialize into validated types at ingress; keep `serde_json::Value`
+  for opaque payloads.
+- **Bool-shaped enums.** Name real states. For independent bools, see
+  [lint exceptions](references/topics/universal.md) when the lint's premise is false.
+- **Unbounded reads.** Enforce a byte ceiling with limit-plus-one reads; reject overflow, check
+  length prefixes and bound queues before allocation.
+- **Publishing before validation.** Validate the whole candidate first; replace durable files by
+  temp write, sync and rename as required.
+- **Second parsers.** Reuse the owning argv, path, config or header parser; preserve wire and
+  platform semantics.
+- **Wildcards on owned enums.** List variants; keep fallback handling for foreign non-exhaustive
+  types and open wire values.
 - **Accidental `pub`.** Export supported boundaries; use narrower visibility for internal consumers.
-- **Go-parity numerics.** In crates that depend on `numen-gomath`, keep specified operand order and call it; no reassociation, `mul_add` or libm replacement outside it.
+- **Go-parity numerics.** In crates that depend on `numen-gomath`, keep specified operand order and
+  call it; no reassociation, `mul_add` or libm replacement outside it.
 
 ## Load only what the task needs
 
-Resolve links from the installed skill directory. Choose the topic that answers the decision. For Google style rules, select the relevant excerpt from the [Google index](references/topics/google.md); platform rules apply only to the named platform.
+Resolve links from the installed skill directory. Choose the topic that answers the decision. For
+Google style rules, select the relevant excerpt from the
+[Google index](references/topics/google.md); platform rules apply only to the named platform.
 
 | Task | Index |
 | --- | --- |

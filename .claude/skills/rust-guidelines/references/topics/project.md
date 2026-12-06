@@ -1,8 +1,11 @@
 # Project (supplementary)
 
-Respect the repository's crate layout; flat-folder guidance is not a mandate to reorganize an existing layered workspace. Add a crate only for a coherent ownership, dependency, release or measured build boundary.
+Respect the repository's crate layout; flat-folder guidance is not a mandate to reorganize an
+existing layered workspace. Add a crate only for a coherent ownership, dependency, release or
+measured build boundary.
 
-Community reference: [necessities](../rust-api-guidelines/src/necessities.md). Read only the relevant sections and compatible Microsoft additions below.
+Community reference: [necessities](../rust-api-guidelines/src/necessities.md). Read only the
+relevant sections and compatible Microsoft additions below.
 
 - [M-CARGO-WORKSPACE: Common settings come from the workspace Cargo.toml](../microsoft/src/guidelines/project/M-CARGO-WORKSPACE.md)
 - [M-CRATES-FLAT-FOLDER: All crates are siblings in one folder](../microsoft/src/guidelines/project/M-CRATES-FLAT-FOLDER.md)

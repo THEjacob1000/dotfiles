@@ -6,4 +6,7 @@ interruptMode: never
 generated-by: numen-sync
 ---
 
-This edit allocates inside a loop body. If the loop runs per item, per request or per message, read skill://rust-guidelines/references/rust-performance-book/src/heap-allocations.md and skill://rust-guidelines/references/microsoft/src/guidelines/performance/M-MEM-REUSE.md, then hoist, borrow or reuse the allocation. A loop that runs a few times at startup needs nothing.
+This edit allocates inside a loop body. If the loop runs per item, per request or per message, read
+skill://rust-guidelines/references/rust-performance-book/src/heap-allocations.md and
+skill://rust-guidelines/references/microsoft/src/guidelines/performance/M-MEM-REUSE.md, then hoist,
+borrow or reuse the allocation. A loop that runs a few times at startup needs nothing.

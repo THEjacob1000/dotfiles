@@ -12,6 +12,8 @@
  */
 import { join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
+import { jsx, signal } from "@oh-my-pi/pi-tui";
+import { type ApprovalChoice, createApprovalView, scriptPlan } from "./approval";
 import { type RunState, WorkflowRun } from "./runtime";
 import { checkSyntax, parseScript, type WorkflowMeta } from "./script";
 import { approve, discover, isApproved, runsDir, save } from "./store";
@@ -81,26 +83,6 @@ export function report(state: RunState, dir: string): string {
 	return lines.join("\n");
 }
 
-/** The approval card's plan: each phase, numbered, with a preview of its agent prompts. */
-export function outline(body: string, meta: WorkflowMeta): string {
-	const sections: Array<{ title: string; prompts: string[] }> = [];
-	const call = /\bphase\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1|\bagent\(\s*(['"`])((?:\\.|(?!\3)[^\\])*)\3/g;
-	for (const m of body.matchAll(call)) {
-		if (m[2] !== undefined) sections.push({ title: m[2], prompts: [] });
-		else {
-			if (!sections.length) sections.push({ title: "", prompts: [] });
-			const preview = m[4].replace(/\$\{[^}]*\}/g, "${…}").replace(/\s+/g, " ").trim();
-			sections.at(-1)!.prompts.push(preview.length > 60 ? `${preview.slice(0, 60)}…` : preview);
-		}
-	}
-	for (const title of meta.phases ?? []) if (!sections.some(s => s.title === title)) sections.push({ title, prompts: [] });
-	if (!sections.length) return "  No phases or agent calls found.";
-	return ["Phases:", ...sections.flatMap((s, i) => [
-		`  ${i + 1}. ${s.title || "(no phase)"}`,
-		...[...new Set(s.prompts)].slice(0, 3).map(p => `     · "${p}"`),
-	])].join("\n");
-}
-
 export interface WorkflowOptions {
 	launcher?: Launcher;
 	now?: () => number;
@@ -142,15 +124,35 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 
 	const owned = (id: string) => [...runs.values()].filter(r => r.session === id).map(r => r.run);
 	const active = (id = session) => owned(id).filter(r => r.state.status === "running" || r.state.status === "paused");
+	/** Bumped on every run change and each second while the dock shows; its canvas repaints on it. */
+	const dockTick = signal(0);
+	let dockClock: Timer | undefined;
 	const refresh = () => {
 		for (const listener of listeners) listener();
+		dockTick.update(n => n + 1);
 		const showing = active().length ? session : "";
 		if (showing === docked) return;
 		docked = showing;
-		ui?.setWidget(WIDGET, showing ? (host, theme) => {
-			const unsubscribe = subscribe(() => host.requestRender());
-			const clock = setInterval(() => host.requestRender(), 1000);
-			return { render: width => dockRows(theme, active(), width, now()), dispose: () => { clearInterval(clock); unsubscribe(); } };
+		clearInterval(dockClock);
+		dockClock = showing ? setInterval(() => dockTick.update(n => n + 1), 1000) : undefined;
+		// A canvas, so a click on the dock opens `/workflows`: on the clicked run, or the first from the title row.
+		// Clicks resolve against the runs as last painted, so a run ending between paint and click cannot shift the rows.
+		ui?.setWidget(WIDGET, showing ? (_host, theme) => {
+			let painted: string[] = [];
+			return jsx("canvas", {
+				paint: (width: number) => {
+					dockTick();
+					const shown = active();
+					painted = shown.map(r => r.state.id);
+					return dockRows(theme, shown, width, now());
+				},
+				onMouse: (mouse: { row: number; action: string; button: string }) => {
+					if (mouse.action !== "press" || mouse.button !== "left" || mouse.row < 1) return false;
+					const id = mouse.row === 1 ? painted[0] : painted[Math.floor((mouse.row - 2) / 2)];
+					if (id) void openView(id);
+					return true;
+				},
+			});
 		} : undefined, { placement: "aboveEditor" });
 	};
 	const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
@@ -233,18 +235,11 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 			const dir = join(runsDir(sessionId), id);
 
 			if (ctx.hasUI && !(named && await isApproved(ctx.cwd, named, source))) {
-				const plan = outline(parsed.body, meta);
-				const yes = "Yes, run it";
-				const always = `Yes, and don't ask again for ${named} in this project`;
-				const view = "View raw script";
-				for (;;) {
-					const choice = await ctx.ui.select(`Run workflow ${meta.name}?\n  │ ${meta.description}\n${plan}\nWorkflows can use many more tokens than a normal turn by running many agents in parallel. Stop a running workflow with /workflows.`,
-						[yes, ...(named ? [always] : []), view, "No"]);
-					if (choice === view) { await ctx.ui.editor(`${meta.name} (read only; edits are ignored)`, source); continue; }
-					if (choice === always && named) await approve(ctx.cwd, named, source);
-					if (choice === yes || choice === always) break;
-					return { content: [{ type: "text", text: "The user declined to run the workflow." }] };
-				}
+				const plan = scriptPlan(parsed.body, meta);
+				const choice = await ctx.ui.custom<ApprovalChoice>((tui, theme, _keys, done) =>
+					createApprovalView({ meta, plan, source, named }, theme, () => tui.size(), () => tui.requestRender(), done));
+				if (choice === "decline") return { content: [{ type: "text", text: "The user declined to run the workflow." }] };
+				if (choice === "always" && named) await approve(ctx.cwd, named, source);
 			}
 
 			await Bun.write(join(dir, "script.js"), source);
@@ -319,20 +314,26 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 		},
 	});
 
+	/** Opens the full-screen view on `runId` (or the first run); results that would start a turn wait until it closes. */
+	async function openView(runId?: string): Promise<void> {
+		if (viewOpen || !ui) return;
+		if (!owned(session).length) { ui.notify("No workflow runs in this session.", "info"); return; }
+		viewOpen = true;
+		try {
+			await ui.custom<void>((tui, theme, _keys, done) =>
+				createView(host, theme, () => tui.size(), () => tui.requestRender(), () => done(), runId),
+			{ overlay: true, fullscreen: true });
+		} finally {
+			viewOpen = false;
+			for (const deliver of held.splice(0)) deliver();
+		}
+	}
+
 	pi.registerCommand("workflows", {
 		description: "Show workflow runs: progress, pause, stop, restart agents, save as a command",
 		handler: async (args, ctx) => {
 			ui = ctx.ui;
-			if (!owned(session).length) { ctx.ui.notify("No workflow runs in this session.", "info"); return; }
-			viewOpen = true;
-			try {
-				await ctx.ui.custom<void>((tui, theme, _keys, done) =>
-					createView(host, theme, () => tui.size(), () => tui.requestRender(), () => done(), args.trim() || undefined),
-				{ overlay: true, fullscreen: true });
-			} finally {
-				viewOpen = false;
-				for (const deliver of held.splice(0)) deliver();
-			}
+			await openView(args.trim() || undefined);
 		},
 	});
 
@@ -356,6 +357,7 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 
 	pi.on("session_shutdown", async () => {
 		session = "";
+		clearInterval(dockClock);
 		await Promise.all([...runs.values()].map(({ run }) => run.stop()));
 	});
 }
