@@ -99,7 +99,11 @@ const wrap = (text: string, width: number, indent = ""): string[] =>
 	});
 
 export function createView(host: ViewHost, theme: ExtensionTheme, size: () => { columns: number; rows: number }, requestRender: () => void, close: () => void, initialRun?: string) {
-	let runIndex = Math.max(0, host.runs().findIndex(r => r.state.id === initialRun));
+	// Without a requested run, open on the newest live one, else the newest run: runs are listed oldest first.
+	const all = host.runs();
+	const requested = all.findIndex(r => r.state.id === initialRun);
+	const live = all.findLastIndex(r => r.state.status === "running" || r.state.status === "paused");
+	let runIndex = requested >= 0 ? requested : live >= 0 ? live : Math.max(0, all.length - 1);
 	let level: "phases" | "agents" | "detail" = "phases";
 	let phaseCursor = 0;
 	let agentCursor = 0;

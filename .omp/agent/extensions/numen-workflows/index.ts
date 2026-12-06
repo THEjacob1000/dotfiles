@@ -135,7 +135,7 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 		docked = showing;
 		clearInterval(dockClock);
 		dockClock = showing ? setInterval(() => dockTick.update(n => n + 1), 1000) : undefined;
-		// A canvas, so a click on the dock opens `/workflows`: on the clicked run, or the first from the title row.
+		// A canvas, so a click on the dock opens `/workflows`: on the clicked run, or the newest from the title row.
 		// Clicks resolve against the runs as last painted, so a run ending between paint and click cannot shift the rows.
 		ui?.setWidget(WIDGET, showing ? (_host, theme) => {
 			let painted: string[] = [];
@@ -148,7 +148,7 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 				},
 				onMouse: (mouse: { row: number; action: string; button: string }) => {
 					if (mouse.action !== "press" || mouse.button !== "left" || mouse.row < 1) return false;
-					const id = mouse.row === 1 ? painted[0] : painted[Math.floor((mouse.row - 2) / 2)];
+					const id = mouse.row === 1 ? painted.at(-1) : painted[Math.floor((mouse.row - 2) / 2)];
 					if (id) void openView(id);
 					return true;
 				},
