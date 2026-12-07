@@ -159,6 +159,93 @@ and file ownership for fix lanes. Revisit `backlog` and plan coverage before dec
 complete; request an explicit `--count` when enumerating backlog rather than treating a limited
 response as the whole inventory. Focused work need not drain unrelated project debt.
 
+Automatic `auto/interface-<item>` clusters batch an interface finding whose callers sit outside the
+owner file: one cluster per owner item, even with a single finding. Its one step lists the owner,
+caller and deletable files as paths; fix the owner and every caller together as one unit.
+
+## Fix journal
+
+`numen refine fix` records each fix as a journaled change with a verdict, so a run can resume and
+roll back one finding at a time:
+
+```sh
+numen refine fix start   TARGET [--from LANE_ROOT] [--json]
+numen refine fix record  TARGET [ACK...] [--timeout SECS] [--json]
+numen refine fix abort   TARGET [--json]
+numen refine fix apply   KEY --fixer ID [ACK...] [--timeout SECS] [--json]
+numen refine fix rollback KEY [--timeout SECS] [--json]
+numen refine fix replay  KEY [ACK...] [--timeout SECS] [--json]
+numen refine fix integrate [--timeout SECS] [--json]
+numen refine fix status  [KEY] [--json]
+```
+
+`TARGET` is an exact finding key in display form (`<detector>::<file>::<symbol>`) or an automatic
+interface cluster name; `KEY` is an exact finding key. Exit status 0 is success, including
+`already_applied`. Exit status 1 means a refusal or `not_run` integration. A rejected verdict or
+`not_run` integration still prints the JSON result,
+while a merge conflict, pending operation, exhausted attribution or other refusal prints
+`{error, kind}`. Usage and I/O failures exit 2.
+
+- `start` snapshots the tree and returns the packet: the findings, each interface's owner,
+  confirmed callers with their evidence sources, separate unconfirmed candidates, the file scope,
+  fix obligations, guard sites, overbuild kinds to avoid, and the packages to check. Update every
+  confirmed caller; check candidate bindings before editing them. `start` refuses an applied
+  finding and a cluster with no open findings.
+- `record` takes the change since `start`, assesses it (items deleted, added and retyped, and what
+  each new type made deletable), compiles and tests the owning packages and their workspace
+  dependents, and rescans the unit's detectors. An absent finding resolves only with full detector
+  coverage in its language. The verdict is correct only when check and tests pass, at least one
+  unit finding is resolved, every guard trip is acknowledged and every overbuild
+  trip is acknowledgeable and acknowledged. Line counts are reported but never decide it. A correct
+  record journals an applied entry and marks the resolved findings fixed with its change id, so they
+  need no `resolve`. Otherwise it is rejected and the session stays open: an in-place change stays
+  in the tree, a lane's merge is taken back out of the main root, and you fix the reasons and
+  record again or `abort` the session.
+- `apply` runs one fixer for one finding and records it; a rejected result restores the previous
+  bytes. Repeating an applied fix whose edits are still present returns
+  `already_applied` without writing; a rolled-back entry needs `replay`.
+- `rollback` three-way merges the entry's previous text into the current files, preserving later
+  edits. A file deletion conflicts with a concurrent content edit, even if one version is empty.
+  Rollback integrates the touched paths; missing or failing checks restore the files and name later
+  entries that touch them. Success reopens the entry's findings. `replay`
+  merges the entry back in, integrates and rescans as `record` does. Both refuse symlinked paths
+  inside the checkout and report a conflict rather than join separate lines at a missing newline.
+- `integrate` compiles and tests the union of entries applied since the last integration. A failure
+  is attributed to the newest entry touching the diagnostic's file or package, which is rolled back
+  before retrying, at most once per entry; a conflict stops it.
+  The window advances only when both check and tests pass. Missing checks or an empty window
+  return `not_run`.
+
+A guard trip (`stored_bytes`, `edge_acceptance`, `error_mapping`, `deadline`, `bounded_memory`,
+`authorisation`, `withdrawal`, `redaction`) blocks the verdict until
+`--accept-guard KIND --note TEXT` acknowledges it; acknowledge only a change that keeps that
+behaviour correct, with a note of at least 50 characters saying why. Of the overbuild kinds, only
+`stricter_edge` and `tests_beside_replaced` accept `--accept-overbuild KIND --note TEXT`;
+`unused_addition`, `bridge_helper` and `left_dead` mean the change itself must be fixed.
+
+Production additions need a production user; public additions in a crate whose interface is being
+changed need a production user in another crate. Narrowing what an existing serde input type accepts
+trips `stricter_edge`; changing a serialized field's type or position trips `stored_bytes`.
+
+Retiring a provider port is the user's decision. Quote their approval as
+`--retire-port --approval 'approved-by: NAME; retire PORT[, PORT...]'`, using the exact package
+name of each approved port. Never write an approval the user did not give.
+
+For parallel lanes, `fix start TARGET --from LANE_ROOT` snapshots the lane, and `fix record TARGET`
+diffs that lane against the snapshot and three-way merges it into the main root. Run
+`fix integrate` in the main root once the parallel lanes are recorded.
+Lane records, apply, autofix, rollback, replay, integration, `detect --fix` and a `move` without
+`--dry-run` refuse while an in-place session is open. Record or abort that session first.
+
+Finding keys carry no line numbers: the symbol is the rule plus the crate-qualified item path, so
+moving lines keeps a key and a resumed run applies nothing twice. Moving the owner item to another
+file re-keys its finding; the rescan resolves the old key and opens a new one.
+
+`autofix FIXER` without `--dry-run` journals one unverified entry per finding, without integration.
+Verify them with the selected checks; each can still be rolled back alone.
+Run it without concurrent edits to the root. If a fixer is interrupted before its entry is
+saved, the next fix operation restores the tracked files from before that invocation.
+
 ## Independent review batches
 
 Full 20-dimension holistic review is milestone-only: use it after a substantial
@@ -191,7 +278,8 @@ fabricates an attestation or rewrites the inventory store.
 `group-lanes` reads all open individual findings from unbudgeted `numen refine show`
 by default, or supplied show/backlog/review JSON. It writes issue arrays with
 exact finding keys, joining findings that share source areas (the first two
-path components) so overlapping areas stay in one lane. Inspect the generated
+path components) so overlapping areas stay in one lane. An interface finding's
+owner, caller and deletable files all count as its areas. Inspect the generated
 lanes and sequence shared contracts before
 dispatch; grouping is not proof of dependency independence. `--output FILE` on
 merge and `--output-dir DIR` on group-lanes select explicit destinations.
@@ -217,13 +305,14 @@ dismissals; inspect these leads rather than treating them as proven defects, and
 concern fingerprint only when one is supplied. Holistic context's architecture, coupling,
 conventions, errors, abstractions, dependencies, and testing fields are structured objects
 containing source cues, graph/directory evidence, and references to shared scan findings, not a
-substitute for reading the source. Issue `related_files` may cite any existing, nonexcluded file
-canonically confined to the project root, including loaded data, configuration, and cross-language
-evidence. `reviewed_files` remains limited to the prepared source scope and supported language
-manifests that are ancestors of in-scope source files, such as `Cargo.toml`, `go.mod`,
-`package.json`, `pyproject.toml`, `pubspec.yaml`, or a `.csproj`. Evidence acceptance does not
-bypass root confinement or exclusions, expand authorized review dimensions, or establish production
-source-cache coverage for data or test files.
+substitute for reading the source. `architecture.interfaces` pairs each interface owner with its
+callers, most-called first, so the owner and callers are judged together. Issue `related_files` may
+cite any existing, nonexcluded file canonically confined to the project root, including loaded data,
+configuration, and cross-language evidence. `reviewed_files` remains limited to the prepared source
+scope and supported language manifests that are ancestors of in-scope source files, such as
+`Cargo.toml`, `go.mod`, `package.json`, `pyproject.toml`, `pubspec.yaml`, or a `.csproj`. Evidence
+acceptance does not bypass root confinement or exclusions, expand authorized review dimensions, or
+establish production source-cache coverage for data or test files.
 
 Use the `task` tool to launch one independent read-only general `task` reviewer per returned prompt,
 not a `scout`, in bounded waves within the session's concurrency limit. Give each reviewer the

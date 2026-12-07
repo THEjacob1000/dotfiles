@@ -1,7 +1,7 @@
 // generated-by: numen-sync
 /**
  * Where workflows live: saved scripts (project `.omp/workflows/`, personal
- * `<agent dir>/workflows/`), per-run directories, and remembered approvals.
+ * `<agent dir>/workflows/`) and per-run directories.
  */
 // Bun has no lstat: Bun.file().stat() follows symlinks, and the save refusal needs the link itself.
 import { lstat } from "node:fs/promises";
@@ -75,26 +75,4 @@ export async function save(cwd: string, scope: SavedWorkflow["scope"], name: str
 	if (await isLink(path)) throw new Error(`refusing to save through symlink ${path}`);
 	await Bun.write(path, source);
 	return path;
-}
-
-const approvalsFile = () => Bun.file(join(personalDir(), "approvals.json"));
-
-/** Repo root → approved `<name>:<sha256 of source>` keys; editing a script asks again. */
-async function approvals(): Promise<Record<string, string[]>> {
-	const value: unknown = await approvalsFile().json().catch(() => ({}));
-	return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, string[]> : {}; // own file, written below
-}
-
-const approvalKey = (name: string, source: string): string => `${name}:${new Bun.CryptoHasher("sha256").update(source).digest("hex")}`;
-
-export async function isApproved(cwd: string, name: string, source: string): Promise<boolean> {
-	return (await approvals())[await repoRoot(cwd)]?.includes(approvalKey(name, source)) ?? false;
-}
-
-export async function approve(cwd: string, name: string, source: string): Promise<void> {
-	const all = await approvals();
-	const root = await repoRoot(cwd);
-	const key = approvalKey(name, source);
-	all[root] = [...(all[root] ?? []).filter(k => !k.startsWith(`${name}:`)), key];
-	await Bun.write(approvalsFile(), JSON.stringify(all, null, "\t"));
 }

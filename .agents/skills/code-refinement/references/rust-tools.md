@@ -46,6 +46,52 @@ shared contracts, not an exclusive file claim. Keep inseparable changes together
 conflicting edits in a shared working copy, but isolated cowork tasks can share a crate and
 revalidate after integration.
 
+## Candidate categories and idiom detectors
+
+`numen candidates` reports `unwrap_expect`, `numeric_cast`, `bool_param`, `unreferenced_pub`,
+`runtime_invariant` and `silent_fallback`. Trait, data-shape and abstraction leads come from the
+`rust_idioms` phase of `numen refine scan`, whose six detectors reason across crates:
+
+- `rust_trait_fit`: bespoke conversions without an occupied trait slot, string tables, inherent
+  duplicates with matching trait signatures, custom traversals, derivable impls and generic free
+  functions that fit a standard trait impl (`Display` for a formatter, `FromIterator` for a
+  collection constructor), a method on a local type, or a direct call to an existing trait.
+  Error-remap fixes recheck the live workspace for a unique `From` that builds the same variant
+  and skip errors with an inherent `from`. The `#[from]` recipe requires an existing error source.
+- `rust_data_shape`: getters, setters, builders and forwarding objects around plain data, and
+  invariant types exposed through getters instead of `AsRef`/`Deref`/`From`/`into_parts`.
+  Its `shared_lock` rule reports `Mutex` and `RwLock` fields and statics, including `Arc` wrappers,
+  only when it can name two locking functions or point to a `&self` writer with possible concurrent
+  callers. It looks for calls inside spawn arguments or multiple call sites and evidence of an
+  `Arc`-shared owner. Give the state one owner and preserve the lock's guarantees rather than
+  swapping primitives. Keep an inherent lock by putting `// lock: <reason>` on the line immediately
+  before its declaration. The rule skips tests and Port/Provider crates.
+- `rust_abstraction`: single-use traits, invented duplicates of std traits, forwarding wrappers,
+  parallel types and thin wrapper crates; retiring a provider port stays the user's decision.
+- `rust_edge_typing`: re-validation after parsing, string round trips, stringly IDs, infallible
+  results, per-layer error remaps and one concept defined in several places.
+  A same-name call is only a candidate, not a confirmed caller or evidence that code can be
+  deleted. Credential names are not stringly IDs, and `From` classifiers keep their remaps.
+- `rust_reinvention`: hand-built machinery that std or an available dependency already provides.
+  `collect_then_check` only recommends short-circuiting at the first error if later items don't need
+  to run for their side effects.
+- `rust_test_value`: tests of impossible states, echo and wiring tests and incidental default pins;
+  invariant proofs are kept, and method reads only count as accessors when they resolve to a plain
+  field getter on the constructed type.
+
+`workaround_comment` scans comments for workaround terms such as `work around` and `temporary fix`,
+and nearby phrases such as “because ... have to” and “can't use ... so”.
+
+A finding whose fix changes an interface carries its owner and callers; when a caller sits in
+another file it plans as one `auto/interface-<item>` cluster. Fix it through the
+[fix journal](refine-loop.md#fix-journal).
+Dependency suggestions are checked per configured target: a crate counts as available only when
+`cargo tree --locked -p <package> --target <target> -e normal,features,no-proc-macro` lists it, with
+the needed features, for every target in `--lang-opt rust.targets=TARGET[,TARGET...]` (the host when
+unset). Crates reachable only through proc-macros run at build time and never link into the package.
+Discovery does not update `Cargo.lock`. A lockfile entry alone is not availability, and a failed
+`cargo tree` reduces coverage instead of guessing.
+
 ## Ownership and verification
 
 Give fix agents a concrete outcome, relevant source areas, diagnostics and applicable

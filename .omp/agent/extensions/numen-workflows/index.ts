@@ -13,10 +13,9 @@
 import { join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { jsx, signal } from "@oh-my-pi/pi-tui";
-import { type ApprovalChoice, createApprovalView, scriptPlan } from "./approval";
 import { type RunState, WorkflowRun } from "./runtime";
 import { checkSyntax, parseScript, type WorkflowMeta } from "./script";
-import { approve, discover, isApproved, runsDir, save } from "./store";
+import { discover, runsDir, save } from "./store";
 import { createView, dockRows, duration, phaseGroups, tokens, type ViewHost } from "./view";
 import { type Launcher, launchAgent } from "./worker";
 
@@ -207,7 +206,6 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 			let id: string;
 			let prior: RunState["agents"] | undefined;
 			let args = params.args;
-			let named: string | undefined;
 			if (params.relaunch !== undefined) {
 				id = params.relaunch;
 				if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error(`not a run id: ${id}`);
@@ -224,7 +222,6 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 					const saved = (await discover(ctx.cwd)).get(params.name);
 					if (!saved) throw new Error(`no saved workflow named ${params.name}`);
 					source = saved.source;
-					named = params.name;
 				} else source = params.path !== undefined ? await Bun.file(resolve(ctx.cwd, params.path)).text() : params.script!;
 				id = "";
 			}
@@ -233,14 +230,6 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 			const meta: WorkflowMeta = parsed.meta ?? { name: "workflow", description: "Ad-hoc workflow" };
 			if (!id) id = `${meta.name}-${crypto.randomUUID().slice(0, 8)}`;
 			const dir = join(runsDir(sessionId), id);
-
-			if (ctx.hasUI && !(named && await isApproved(ctx.cwd, named, source))) {
-				const plan = scriptPlan(parsed.body, meta);
-				const choice = await ctx.ui.custom<ApprovalChoice>((tui, theme, _keys, done) =>
-					createApprovalView({ meta, plan, source, named }, theme, () => tui.size(), () => tui.requestRender(), done));
-				if (choice === "decline") return { content: [{ type: "text", text: "The user declined to run the workflow." }] };
-				if (choice === "always" && named) await approve(ctx.cwd, named, source);
-			}
 
 			await Bun.write(join(dir, "script.js"), source);
 			const run = new WorkflowRun({

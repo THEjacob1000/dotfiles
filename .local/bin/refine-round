@@ -134,6 +134,8 @@ case $command in
            (.evidence | (.members, .variants) | arrays | .[]
              | if type == "object" then .file else . end),
            (.evidence | (.targets, .sources, .tests) | arrays | .[]),
+           (.evidence | .owner | objects | .file),
+           (.evidence | (.callers, .deletable) | arrays | .[] | .file),
            (.evidence | select(.family == "dependency") | (.target, .importer)),
            (if .key.detector != "review" then .key.file else empty end)]
         | map(select(type == "string")) | unique
