@@ -35,6 +35,7 @@ task:
     security-reviewer: "openai-codex/gpt-6.2-sol:high"
     build-resolver: "openai-codex/gpt-5.6-terra:medium"
   softRequestBudget: 0
+  maxRecursionDepth: 2
 dev:
   autoqaConsent: granted
 retry:
@@ -120,3 +121,5 @@ hideThinkingBlock: false
 expandThinkingBlocks: false
 magicKeywords:
   workflow: false
+ask:
+  timeout: 300

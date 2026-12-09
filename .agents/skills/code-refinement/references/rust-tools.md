@@ -61,11 +61,22 @@ revalidate after integration.
 - `rust_data_shape`: getters, setters, builders and forwarding objects around plain data, and
   invariant types exposed through getters instead of `AsRef`/`Deref`/`From`/`into_parts`.
   Its `shared_lock` rule reports `Mutex` and `RwLock` fields and statics, including `Arc` wrappers,
-  only when it can name two locking functions or point to a `&self` writer with possible concurrent
-  callers. It looks for calls inside spawn arguments or multiple call sites and evidence of an
-  `Arc`-shared owner. Give the state one owner and preserve the lock's guarantees rather than
-  swapping primitives. Keep an inherent lock by putting `// lock: <reason>` on the line immediately
-  before its declaration. The rule skips tests and Port/Provider crates.
+  when it finds distinct mutating functions, a writer with evidence of overlapping acquisitions, or
+  retained state that can move into its only serialized caller's loop. The last case does not claim
+  contention. It follows nested projections, aliases through arguments and cloned handles, and
+  owned guards.
+  Bounded caller tracing looks for repeated spawns, a detached task and a later access in its
+  launcher, multiple join or select branches reaching the same lock, driven future queues, and
+  service handlers. Shared-reference guard reads are not writes. The rule skips publication-only
+  locks, locks released and reacquired around asynchronous work in a single protocol, and slot pools
+  with synchronous lease release in `Drop`.
+  Give state one owner without losing the lock's guarantees. To keep an inherent lock, put
+  `// lock: <reason>` immediately before its declaration. Findings include Port and Provider
+  crates and skip test-only locks.
+  `redundant_lock` names the guard that dominates every observed acquisition of a static lock
+  (including test uses), or a private one-shot value taken on a single path from an entry point.
+  Put state under the dominating owner or hand the resource to its single taker. Do not remove
+  a lock that protects state across repeated calls.
 - `rust_abstraction`: single-use traits, invented duplicates of std traits, forwarding wrappers,
   parallel types and thin wrapper crates; retiring a provider port stays the user's decision.
 - `rust_edge_typing`: re-validation after parsing, string round trips, stringly IDs, infallible

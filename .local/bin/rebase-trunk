@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# rebase-trunk — fetch, rebase a branch onto trunk(), and report what needs resolving.
+#
+#   rebase-trunk          # the branch under @
+#   rebase-trunk <rev>    # jj new <rev> first, then rebase that branch
+#
+# Prints the conflicted commits oldest first, each new conflicted file with the
+# upstream commits that touched it, files both sides changed without a conflict,
+# and the bookmarks on the rebased branch. jj records conflicts in the commits,
+# so a clean exit here does not mean a clean rebase; read the report.
+set -euo pipefail
+if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
+  echo "Usage: rebase-trunk [revision]" >&2
+  exit 2
+fi
+root=$(jj root)
+cd "$root"
+export LC_ALL=C
+rev=${1:-@}
+jj git fetch --all-remotes
+trunk=$(jj log --no-graph -r 'trunk()' -T 'commit_id ++ "\n"')
+base=$(jj log --no-graph -r "heads(::($rev) & ::$trunk)" -T 'commit_id ++ "\n"')
+if [[ ! $trunk =~ ^[0-9a-f]{40}$ || $trunk == 0000000000000000000000000000000000000000 ||
+      ! $base =~ ^[0-9a-f]{40}$ ]]; then
+  echo "rebase-trunk: expected a configured trunk and a single common base" >&2
+  exit 1
+fi
+outside=$(jj log --no-graph -r "(($trunk..($rev))::) ~ ::($rev) ~ (empty() ~ bookmarks())" \
+  -T 'change_id.shortest(8) ++ " " ++ description.first_line() ++ "\n"')
+if [[ -n $outside ]]; then
+  printf 'rebase-trunk: this rebase would also rewrite changes outside the selected stack:\n%s\n' "$outside" >&2
+  exit 1
+fi
+branch_files=$(jj diff --name-only --from "$base" --to "$rev" | sort -u)
+upstream_files=$(jj diff --name-only --from "$base" --to "$trunk" | sort -u)
+if (( $# )); then jj new -- "$rev"; fi
+jj rebase -b @ -d 'trunk()'
+
+upstream() {
+  jj log --no-graph -r "$base..$trunk" -T 'commit_id.short() ++ " " ++ description.first_line() ++ "\n"' "$@"
+}
+printf '\n== upstream since the old base\n'
+upstream | sed 's/^/  /'
+
+echo "== conflicts"
+declare -A seen
+conflicts=$(jj log --no-graph --reversed -r 'conflicts() & (trunk()..@)' -T 'change_id.shortest(8) ++ "\n"')
+if [[ -z $conflicts ]]; then
+  echo "  none"
+else
+  while IFS= read -r change; do
+    echo "$change $(jj log --no-graph -r "$change" -T 'description.first_line()')"
+    paths=$(jj resolve --list -r "$change" | sed -E 's/ +[0-9]+-sided conflict.*$//')
+    while IFS= read -r path; do
+      [[ -n $path ]] || continue
+      if [[ -n ${seen[$path]:-} ]]; then echo "  $path (as above)"; continue; fi
+      seen[$path]=1
+      echo "  $path"
+      escaped=${path//\\/\\\\}
+      escaped=${escaped//\"/\\\"}
+      upstream "root-file:\"$escaped\"" | sed 's/^/    /'
+    done <<<"$paths"
+  done <<<"$conflicts"
+fi
+
+echo "== changed on both sides without a conflict (check renames and signatures)"
+comm -23 \
+  <(comm -12 <(printf '%s\n' "$upstream_files") <(printf '%s\n' "$branch_files")) \
+  <(printf '%s\n' "${!seen[@]}" | sort) | sed '/^$/d; s/^/  /'
+
+echo "== bookmarks on the branch"
+jj log --no-graph -r 'trunk()..@ & bookmarks()' -T '"  " ++ bookmarks ++ " -> " ++ change_id.shortest(8) ++ " " ++ description.first_line() ++ "\n"'

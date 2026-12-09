@@ -14,16 +14,13 @@ const jjValueOption = /^(?:-R|--repository|--at-op(?:eration)?|--color|--config|
 const envValueOption = /^(?:-a|-u|-C|--argv0|--unset|--chdir|--env0-from)$/;
 const timeoutValueOption = /^(?:-s|-k|--signal|--kill-after)$/;
 const timeValueOption = /^(?:-f|-o|--format|--output)$/;
-// An operator's ask to push or open a PR ("push it", "fix the lint and push",
-// "you can push until it's green") lets the session's later pushes run unprompted.
-// Questions, logs and code that merely mention a push do not; a refusal withdraws it.
-const pushAsk = new RegExp(
-	"(?:^|[.!?;:,]\\s+|\\n\\s*|\\b(?:and|then|please|just|now|so|ok|okay|go ahead and|you can|you may|feel free to|can you|could you)\\s+)" +
-	"(?:push\\b(?!\\s*\\(|\\s+(?:back|on|notifications?|(?:\\w+\\s+)?coverage|(?:\\w+\\s+)?to\\s+\\d+)\\b)" +
-	"|(?:open|create|raise|put up)\\s+(?:a|an|the)\\s+(?:new\\s+|draft\\s+)?(?:PR|pull request)\\b)",
-	"i",
-);
-const pushRefusal = /\b(?:don['’]?t|do not|never|no need to|stop|hold off(?: on)?|wait to|wait before|before you)\s+(?:\w+\s+)?push/i;
+// A push request does not authorize PR creation.
+const askPrefix = "(?:^|[.!?;:,]\\s+|\\n\\s*|\\b(?:please|just|now|and|then|make sure to|get it|permission to|can you|could you|you can|you may|feel free to|go ahead and)\\s+)";
+const pushAsk = new RegExp(askPrefix + "push(?:ed)?\\b(?!\\s*\\(|\\s+(?:back|on|guards?|hooks?|prompts?|notifications?|(?:\\w+\\s+)?coverage|(?:\\w+\\s+)?to\\s+\\d+)\\b)", "i");
+const prAsk = new RegExp(askPrefix + "(?:open|create|raise|put up|make|submit)\\s+(?:(?:a|an|the|new|draft)\\s+)*(?:PRs?|pull requests?)\\b", "i");
+const refusalPrefix = "\\b(?:don['’]?t|do not|never|no need to|stop|hold off(?: on)?|wait to|wait before|before you)\\s+(?:\\w+\\s+)?";
+const pushRefusal = new RegExp(refusalPrefix + "push(?:ing)?\\b", "i");
+const prRefusal = new RegExp(refusalPrefix + "(?:push\\s+or\\s+)?(?:open|create|raise|put up|make|submit)\\s+(?:(?:a|an|the|new|draft)\\s+)*(?:PRs?|pull requests?)\\b", "i");
 // "How do I commit and push?" asks about pushing; "can you push this?" asks for one.
 const question = /(?:^|[.!?]\s+)(?:how|what|why|when|where|which|who|did|do|does|is|are|was|were|should|shall|have|has)\b[^.!?]*\?/gi;
 
@@ -138,6 +135,7 @@ function isPlainDryRun(words: string[], start: number, git: boolean): boolean {
 function isPush(words: string[], allowDryRun: boolean): boolean {
 	const index = pushCommandIndex(words);
 	const binary = basename(words[index] ?? "");
+	if (binary === "pr-open") return true;
 	let args = index + 1;
 	if (binary === "git") {
 		args = skipGlobalOptions(words, args, gitValueOption);
@@ -152,21 +150,58 @@ function isPush(words: string[], allowDryRun: boolean): boolean {
 	return !allowDryRun || !isPlainDryRun(words, args, binary !== "jj");
 }
 
-function countPushes(command: string): number {
+// Match unquoted redirects; the shell lexer leaves < and > inside words.
+const redirection = /^\d*[<>]/;
+const bareRedirection = /^\d*[<>]{1,3}$/;
+
+function publishingCalls(command: string): { count: number; opensPr: boolean } {
 	// Check literal command positions, not quoted arguments or heredoc bodies.
 	// Keep empty argv words: e.g. `git -C '' push` takes an empty path argument.
-	// Expansions can introduce options that were not present in the literal input.
-	const allowDryRun = !/[$`]/.test(command);
+	// Expansions in a push's own words can introduce options the literal input lacks.
 	const words: string[] = [];
+	let dynamic = false;
+	let redirectTarget = false;
 	let count = 0;
-	for (const token of lexShellCommand(command)) {
-		if (token.kind === "word") words.push(token.value);
-		else if (/[\n;&|()]/.test(token.raw) && words.length) {
-			if (isPush(words, allowDryRun)) count++;
+	let opensPr = false;
+	const record = (allowDryRun: boolean) => {
+		if (!isPush(words, allowDryRun)) return;
+		count++;
+		opensPr ||= basename(words[pushCommandIndex(words)] ?? "") === "pr-open";
+	};
+	const tokens = lexShellCommand(command);
+	for (let i = 0; i < tokens.length; i++) {
+		const token = tokens[i];
+		const next = tokens[i + 1];
+		if (token.kind === "word") {
+			if (redirectTarget) {
+				dynamic ||= /[$`]/.test(token.raw) || next?.raw.startsWith("(") === true;
+				redirectTarget = false;
+			} else if (redirection.test(token.raw)) {
+				redirectTarget = bareRedirection.test(token.raw);
+				dynamic ||= /[$`]/.test(token.raw);
+				// In 2>&1 the lexer splits the operator at &, not at a command boundary.
+				if (redirectTarget && next?.kind === "separator" && /^[&|()]/.test(next.raw)) {
+					if (next.raw === "&" && /^(?:[0-9]+|-)$/.test(tokens[i + 2]?.raw ?? "")) {
+						i += 2;
+						redirectTarget = false;
+					} else dynamic = true;
+				}
+			} else {
+				words.push(token.value);
+				dynamic ||= /[$`]/.test(token.raw);
+			}
+		} else if (/[\n;&|()]/.test(token.raw)) {
+			// &> also spans two tokens. Don't exempt a push split at an
+			// unfamiliar operator: options can follow its redirection target.
+			const combinedRedirect = /(?<!&)&$/.test(token.raw) && next?.raw.startsWith(">");
+			record(!dynamic && !combinedRedirect);
 			words.length = 0;
+			dynamic = false;
+			redirectTarget = false;
 		}
 	}
-	return count + Number(isPush(words, allowDryRun));
+	record(!dynamic);
+	return { count, opensPr };
 }
 
 function matchingGuards(command: string): Guard[] {
@@ -342,10 +377,9 @@ function retrievalReplacement(command: string, cwd: string): string | undefined 
 }
 
 async function confirmPushes(
-	ctx: ExtensionContext, count: number, invocation: string, allowForSession?: () => void,
+	ctx: ExtensionContext, title: string, invocation: string, allowForSession?: () => void,
 ): Promise<ToolCallEventResult | undefined> {
 	if (!ctx.hasUI) return { block: true, reason: "Push blocked: the user has not asked this session to push, and it has no interactive confirmation." };
-	const title = count > 1 ? `Allow these ${count} pushes?` : "Allow this push?";
 	// `confirm` stays local to the operator; collab guests can answer `select`.
 	// OMP suspends the handler deadline while waiting for the operator. Do not
 	// set a dialog timeout: the TUI would select the highlighted answer.
@@ -394,15 +428,38 @@ async function runPublishingGuards(
 	return blocked.length ? { block: true, reason: blocked.join("\n\n") } : undefined;
 }
 
-export default function numenBashGuards(pi: ExtensionAPI): void {
-	// Only the top-level session's own operator input arms it: subagents and the
-	// advisor, which runs on the parent's session, still need confirmation.
+function publishingApproval() {
 	const pushAuthorized = new Set<string>();
+	const prAuthorized = new Set<string>();
+	return {
+		observe(message: string, session: string) {
+			const text = message.replace(question, ". ");
+			const refusesPush = pushRefusal.test(text);
+			const refusesPr = refusesPush || prRefusal.test(text);
+			const allowsPr = !refusesPr && prAsk.test(text);
+			if (refusesPr) prAuthorized.delete(session);
+			else if (allowsPr) prAuthorized.add(session);
+			if (refusesPush) pushAuthorized.delete(session);
+			else if (pushAsk.test(text) || allowsPr) pushAuthorized.add(session);
+		},
+		confirm(ctx: ExtensionContext, command: string, cwd: string, invocation: string) {
+			const { count, opensPr } = publishingCalls(command);
+			if (!count) return;
+			const session = ctx.sessionManager.getSessionId();
+			const main = ctx.agent.kind === "main";
+			if (main && (opensPr ? prAuthorized : pushAuthorized).has(session)) return;
+			const title = opensPr ? "Allow this push and PR creation?" : count > 1 ? `Allow these ${count} pushes?` : "Allow this push?";
+			return confirmPushes(ctx, title, `Working directory: ${cwd}\n\n${invocation}`,
+				main && !opensPr ? () => pushAuthorized.add(session) : undefined);
+		},
+	};
+}
+
+export default function numenBashGuards(pi: ExtensionAPI): void {
+	const approval = publishingApproval();
 	pi.on("input", (event, ctx) => {
-		if (event.source !== "interactive") return;
-		const session = ctx.sessionManager.getSessionId();
-		if (pushRefusal.test(event.text)) pushAuthorized.delete(session);
-		else if (pushAsk.test(event.text.replace(question, ". "))) pushAuthorized.add(session);
+		// Subagents and the advisor can share a session ID but not the grant.
+		if (event.source === "interactive") approval.observe(event.text, ctx.sessionManager.getSessionId());
 	});
 	pi.on("tool_call", async (event, ctx): Promise<ToolCallEventResult | undefined> => {
 		if (!isToolCallEventType("bash", event)) return;
@@ -416,12 +473,6 @@ export default function numenBashGuards(pi: ExtensionAPI): void {
 		const command = matchingInput(event.input.command);
 		const blocked = await runPublishingGuards(pi, cwd, event.input.command, matchingGuards(command));
 		if (blocked) return blocked;
-		const pushes = countPushes(command);
-		if (!pushes) return;
-		const session = ctx.sessionManager.getSessionId();
-		const main = ctx.agent.kind === "main";
-		if (main && pushAuthorized.has(session)) return;
-		const invocation = `Working directory: ${cwd}\n\n${event.input.command}`;
-		return confirmPushes(ctx, pushes, invocation, main ? () => pushAuthorized.add(session) : undefined);
+		return approval.confirm(ctx, command, cwd, event.input.command);
 	});
 }

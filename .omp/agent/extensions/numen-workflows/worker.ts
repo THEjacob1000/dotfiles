@@ -40,21 +40,31 @@ function assistantText(message: Record<string, unknown>): string {
 	return content.map(b => (record(b) && b.type === "text" && typeof b.text === "string" ? b.text : "")).join("");
 }
 
-export function workerArgv(spec: AgentSpec): string[] {
+/**
+ * Linux caps one argv element at MAX_ARG_STRLEN (32 pages, terminating NUL included); a longer one makes
+ * spawn fail with E2BIG. A prompt that fits stays positional, where omp can select a `/skill:` command
+ * from it. A longer one goes on stdin, which omp sends to the model as plain text and never dispatches
+ * as a skill.
+ */
+const MAX_ARG_BYTES = 32 * 4096 - 1;
+
+export function workerArgv(spec: AgentSpec, promptOnArgv: boolean): string[] {
 	const argv = [Bun.env.NUMEN_WORKFLOW_OMP ?? "omp", "-p", "--mode", "json", "--no-title",
 		"--session-dir", spec.sessionDir, "--config", spec.overlay, "--cwd", spec.cwd];
 	if (spec.model) argv.push("--model", spec.model);
 	if (spec.effort) argv.push("--thinking", spec.effort);
 	if (spec.tools) argv.push("--tools", spec.tools.join(","));
 	if (spec.system) argv.push("--append-system-prompt", spec.system);
-	argv.push(spec.prompt);
+	if (promptOnArgv) argv.push(spec.prompt);
 	return argv;
 }
 
 /** Runs one attempt and resolves its final reply text. */
 export const launchAgent: Launcher = async (spec, signal, events, stallMs) => {
-	const child = Bun.spawn(workerArgv(spec), {
-		cwd: spec.cwd, stdin: "ignore", stdout: "pipe", stderr: "pipe", env: { ...Bun.env, NUMEN_WORKFLOW_WORKER: "1" },
+	const promptOnArgv = Buffer.byteLength(spec.prompt) <= MAX_ARG_BYTES;
+	const child = Bun.spawn(workerArgv(spec, promptOnArgv), {
+		cwd: spec.cwd, stdin: promptOnArgv ? "ignore" : new Blob([spec.prompt]),
+		stdout: "pipe", stderr: "pipe", env: { ...Bun.env, NUMEN_WORKFLOW_WORKER: "1" },
 	});
 	// Killing omp leaves any grandchild holding the pipe open, so stopping also cancels the read.
 	const reader = child.stdout.getReader();

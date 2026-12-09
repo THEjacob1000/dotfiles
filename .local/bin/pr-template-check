@@ -5,7 +5,7 @@
 # never loads it.
 #
 #   pr-template-check --hook          # stdin = PreToolUse JSON; exit 2 blocks
-#   pr-template-check body.md         # lint a draft directly
+#   pr-template-check [--title T] body.md
 #
 # Escape hatch: PR_TEMPLATE_CHECK=off.
 set -euo pipefail
@@ -16,6 +16,7 @@ HOOK=0; FILE=""; TITLE=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --hook) HOOK=1; shift ;;
+    --title) TITLE=$2; shift 2 ;;
     *) FILE=$1; shift ;;
   esac
 done
@@ -50,8 +51,12 @@ else
   [[ -z $FILE || $FILE == "-" ]] && BODY=$(cat) || BODY=$(cat "$FILE")
 fi
 
-CTX=$(pr-prep --context 2>/dev/null || true)
-[[ -z $CTX ]] && exit 0
+if [[ $HOOK == 1 ]]; then
+  CTX=$(pr-prep --context 2>/dev/null || true)
+  [[ -n $CTX ]] || exit 0
+else
+  CTX=$(pr-prep --context)
+fi
 val() { sed -n "s/^$1: //p" <<<"$CTX"; }
 TEMPLATE=$(val template)
 [[ -z $TEMPLATE || $TEMPLATE == none ]] && exit 0

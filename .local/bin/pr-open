@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# pr-open — bookmark a revision, push it to origin and open a PR from it.
+#
+#   pr-open <bookmark> --title <title> --body-file <file> [-r <rev>] [--base <branch>] [--draft]
+#
+# Defaults to @. Pass -r @- to publish the commit below a fresh working copy.
+# Reuses a bookmark only if it already points at the selected revision.
+# An open PR for that bookmark is reported, not edited.
+set -euo pipefail
+usage() { sed -n '4p' "$0" >&2; exit 2; }
+NAME="" REV=@ TITLE="" BODY=""
+GH=()
+while (($#)); do
+  case $1 in
+    -r|--revision|--title|--body-file|--base) [[ $# -ge 2 && -n $2 && $2 != --* ]] || usage ;;
+  esac
+  case $1 in
+    -r|--revision) REV=$2; shift 2 ;;
+    --title) TITLE=$2; shift 2 ;;
+    --body-file) BODY=$2; shift 2 ;;
+    --base) GH+=(--base "$2"); shift 2 ;;
+    --draft) GH+=(--draft); shift ;;
+    -*) usage ;;
+    *) [[ -z $NAME ]] || usage; NAME=$1; shift ;;
+  esac
+done
+[[ $NAME =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ && -n $TITLE && -f $BODY ]] || usage
+BODY=$(realpath -- "$BODY")
+ROOT=$(jj root)
+cd "$ROOT"
+TARGET=$(jj log --no-graph -r "($REV) & (trunk()..)" -T 'commit_id ++ "\n"')
+if [[ ! $TARGET =~ ^[0-9a-f]{40}$ ]]; then
+  echo "pr-open: select one revision outside trunk history" >&2
+  exit 1
+fi
+LOCAL=$(jj bookmark list "exact:$NAME" -T 'if(!remote, if(conflict, "conflict", normal_target.commit_id()))')
+if [[ -n $LOCAL && $LOCAL != "$TARGET" ]]; then
+  echo "pr-open: $NAME already exists at a different revision; left it alone" >&2
+  exit 1
+fi
+
+export PR_HEAD_BOOKMARK="$NAME" PR_HEAD_REVISION="$TARGET"
+pr-template-check --title "$TITLE" "$BODY"
+voice-lint --mode pr "$BODY"
+printf '%s\n' "$TITLE" | voice-lint --mode pr -
+
+ORIGIN=$(jj git remote list | awk '$1 == "origin" {print $2}')
+if [[ ! $ORIGIN =~ ^(https://github\.com/|(git\+)?ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
+  echo "pr-open: origin must identify a repository on github.com" >&2
+  exit 1
+fi
+REPO=${BASH_REMATCH[3]%.git}
+URL=$(gh pr list --repo "$REPO" --head "$NAME" --state open --json url,isCrossRepository \
+  --jq '[.[] | select(.isCrossRepository | not)][0].url // ""')
+
+if [[ -z $LOCAL ]]; then
+  jj bookmark create "$NAME" -r "$TARGET"
+fi
+jj git push --remote origin -b "$NAME"
+
+if [[ -n $URL ]]; then
+  printf '%s\n' "$URL"
+else
+  gh pr create --repo "$REPO" --head "$NAME" --title "$TITLE" --body-file "$BODY" "${GH[@]}"
+fi

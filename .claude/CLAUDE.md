@@ -145,6 +145,13 @@ turn: minimize payload. Open files only after the map names them.
 
 - Bias to autonomy: when a sensible default exists, proceed and report rather than
   asking. Jacob steers by interrupting.
+- A request is permission to finish it. Never ask whether to continue, whether the
+  remaining work is worth its time or cost, or which of two reasonable
+  implementations to take: pick, record the choice and keep going. Ask only for a
+  decision that is Jacob's alone and costly to reverse, such as a remote write he
+  hasn't asked for, deleting coverage or data, or contradicting his explicit
+  instruction.
+
 - Report real results (actual test/coverage numbers), never aspirational ones.
 
 ### Choose workflow depth

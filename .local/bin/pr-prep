@@ -37,9 +37,12 @@ ORG=${SLUG%%/*}
 
 # ---- bookmark / branch -----------------------------------------------------
 if [[ $VCS == jj ]]; then
-  # trunk()..@ excludes main/master, so this is the feature bookmark only.
-  BOOKMARK=$(jj bookmark list -r 'trunk()..@' -T 'name ++ "\n"' 2>/dev/null | head -1)
-  DESCS=$(jj log -r 'trunk()..@' --no-graph -T 'description ++ "\n"' 2>/dev/null || true)
+  HEAD_REVISION=${PR_HEAD_REVISION:-@}
+  BOOKMARK=${PR_HEAD_BOOKMARK:-}
+  if [[ -z $BOOKMARK ]]; then
+    BOOKMARK=$(jj bookmark list -r "trunk()..($HEAD_REVISION)" -T 'name ++ "\n"' | sed -n '1p')
+  fi
+  DESCS=$(jj log -r "trunk()..($HEAD_REVISION)" --no-graph -T 'description ++ "\n"')
 else
   BOOKMARK=$(git branch --show-current 2>/dev/null || true)
   DESCS=$(git log --format=%B origin/HEAD..HEAD 2>/dev/null || true)

@@ -40,10 +40,11 @@ repo, use git normally.
 - Jacob's ask authorizes the push. A one-off "push it" covers the work it was given for; a standing
   grant ("push each PR once it's green", "you can push until X is done") covers matching pushes
   until that task is done or he takes it back. Push without asking him to confirm.
-- `jj git push --remote <remote> --bookmark <name>` in a jj repo. In OMP, push from the interactive
-  parent with a direct Bash call: the guard lets it through once the user has asked the session to
-  push or open a PR, or allowed later pushes at its prompt. Subagents hand the ready bookmark back
-  instead.
+- Push an existing bookmark with `jj git push --remote origin --bookmark <name>`; to open a PR, use
+  `pr-open` under **Creating a PR**, which bookmarks and pushes for you. In OMP, push from the
+  interactive parent with a direct Bash call: the guard lets it through once the user has asked the
+  session to push or open a PR, or allowed later pushes at its prompt. Subagents hand the ready
+  bookmark back instead.
 - A push request covers pushing only, not creating, editing or merging a PR.
 
 ## Creating a PR (when Jacob asked for one)
@@ -51,19 +52,22 @@ repo, use git normally.
 Preparing a PR means drafting locally. Opening one includes pushing its head branch. Treat a draft
 PR on GitHub as a remote write too.
 
-1. Identify the intended head and bookmark. Use a read-only lookup to check whether the remote
-   bookmark already points at that head.
-2. If the remote head is missing or stale, set the local bookmark if needed and push it under
-   **Pushing**.
-3. Run `pr-prep`. It resolves repo, org, bookmark, ticket ids, the correct
-   template, any existing PR, and writes a body draft with the ticket placeholder
-   already filled. Don't rediscover any of that by hand, and don't write a body
-   from scratch when it hands you a template: `pr-template-check` blocks the
-   `gh pr create` if sections are missing. Draft PRs are not exempt.
-4. Write the prose into the draft. Voice: the **write-as-jacob** skill. Never
+1. Identify the head revision and the bookmark name. Reuse the branch's existing bookmark; otherwise
+   name a new one under **Committing** rule 4.
+2. Run `pr-prep`. For a head other than `@`, run `PR_HEAD_REVISION=<rev> pr-prep`.
+   It resolves the repo, ticket ids and template, and writes a draft with the ticket placeholder
+   filled. Don't write a body from scratch when it hands you a template: `pr-template-check`
+   refuses a body with missing sections. Draft PRs are not exempt.
+3. Write the prose into the draft. Voice: the **write-as-jacob** skill. Never
    `--fill`, commit messages are source material, not a publishable description.
-5. `gh pr create --head <bookmark> --title "<title_prefix> <summary>" --body-file <draft>`.
-6. Report the PR URL.
+4. From the interactive parent, run
+   `pr-open <bookmark> --title "<title_prefix> <summary>" --body-file <draft> [-r <rev>] [--draft]`.
+   Omit `-r` to publish the current change. After `jj commit`, pass `-r @-` to publish the commit
+   below the fresh working copy. The tool checks the title and body, creates the bookmark if
+   needed, pushes to `origin`, and opens the PR using that head. It will not move an existing
+   bookmark. If a PR is already open, it pushes and reports the URL without editing the PR.
+   In a plain Git repo, push the head then use `gh pr create --head <branch> --title … --body-file <draft>`.
+5. Report the PR URL.
 
 ### Templates and titles
 
