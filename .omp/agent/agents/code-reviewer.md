@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Strict code review after any nontrivial change, in Rust, TypeScript/JavaScript, Go, Python, or SQL. Use proactively once an implementation unit is done and before it is called complete. Reports findings, does not fix them.
+description: Strict code review of a finished nontrivial change, in Rust, TypeScript/JavaScript, Go, Python, or SQL. Use once the change is complete, before it is called done. Reports findings, does not fix them.
 tools: Read, Grep, Glob, Bash
 generated-by: numen-sync
 ---

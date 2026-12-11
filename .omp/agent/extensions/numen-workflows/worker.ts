@@ -62,7 +62,9 @@ export function workerArgv(spec: AgentSpec, promptOnArgv: boolean): string[] {
 /** Runs one attempt and resolves its final reply text. */
 export const launchAgent: Launcher = async (spec, signal, events, stallMs) => {
 	const promptOnArgv = Buffer.byteLength(spec.prompt) <= MAX_ARG_BYTES;
-	const child = Bun.spawn(workerArgv(spec, promptOnArgv), {
+	const stallNotice = `This attempt stops after ${stallMs / 1000} seconds without progress while no tool is running.`;
+	const system = spec.system ? `${spec.system}\n\n${stallNotice}` : stallNotice;
+	const child = Bun.spawn(workerArgv({ ...spec, system }, promptOnArgv), {
 		cwd: spec.cwd, stdin: promptOnArgv ? "ignore" : new Blob([spec.prompt]),
 		stdout: "pipe", stderr: "pipe", env: { ...Bun.env, NUMEN_WORKFLOW_WORKER: "1" },
 	});

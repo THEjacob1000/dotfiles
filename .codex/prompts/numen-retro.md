@@ -17,6 +17,10 @@ Default to the current session. For another one, read its transcript:
 - Claude Code: `~/.claude/projects/<absolute cwd, / as ->/*.jsonl`.
 - Codex: `~/.codex/sessions/`.
 
+Also read `${XDG_STATE_HOME:-~/.local/state}/numen/problem-reports.jsonl`: one JSON line per
+`report_problem` call, where agents recorded a missing file, failing credential, silent tool failure
+or conflicting instruction. Treat the reports as evidence; each recurring one is a candidate.
+
 Note each wrong turn: a file it couldn't find, a mistake a check would have caught, a rule it broke,
 an expensive call, a fact it never had.
 

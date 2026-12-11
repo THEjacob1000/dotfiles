@@ -63,10 +63,10 @@ PR on GitHub as a remote write too.
 4. From the interactive parent, run
    `pr-open <bookmark> --title "<title_prefix> <summary>" --body-file <draft> [-r <rev>] [--draft]`.
    Omit `-r` to publish the current change. After `jj commit`, pass `-r @-` to publish the commit
-   below the fresh working copy. The tool checks the title and body, creates the bookmark if
-   needed, pushes to `origin`, and opens the PR using that head. It will not move an existing
-   bookmark. If a PR is already open, it pushes and reports the URL without editing the PR.
-   In a plain Git repo, push the head then use `gh pr create --head <branch> --title … --body-file <draft>`.
+   below the fresh working copy. The tool checks the title and body, creates the bookmark if needed,
+   pushes to `origin`, and opens the PR using that head. It will not move an existing bookmark. If a
+   PR is already open, it pushes and reports the URL without editing the PR. In a plain Git repo,
+   push the head then use `gh pr create --head <branch> --title … --body-file <draft>`.
 5. Report the PR URL.
 
 ### Templates and titles

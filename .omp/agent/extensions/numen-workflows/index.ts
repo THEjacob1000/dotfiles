@@ -22,12 +22,12 @@ import { type Launcher, launchAgent } from "./worker";
 const RESULT_LIMIT = 60_000;
 const WIDGET = "numen-workflows";
 
-const API = `A dynamic workflow is a JavaScript script that orchestrates many subagents. The runtime executes it in the background: this tool returns at once, the session stays free to talk with the user, and the run's single result arrives later as a message. Do not wait, poll or sleep for it.
+const workflowDescription = (maxConcurrent: number, stallMs: number) => `A dynamic workflow is a JavaScript script that orchestrates subagents. The tool returns at once, and the run's single result arrives later as a message.
 
-Use a workflow when the user asks for one ("use a workflow", "ultracode") or when a task needs more agents than one conversation can coordinate: codebase-wide audits and bug hunts, many-file migrations, research cross-checked across sources, a plan drafted from several angles, fix-until-green loops. Prefer patterns that check the work: independent agents adversarially verify findings before they are reported.
+Use a workflow when the user asks for one ("use a workflow", "ultracode") or when the task benefits from coordinating parallel agents, such as a codebase-wide audit, a many-file migration, research across sources or a fix-until-green loop.
 
 Script shape:
-  export const meta = { name: 'audit-routes', description: 'Audit route handlers for missing auth', phases: ['Discover', 'Audit', 'Verify'] }
+  export const meta = { name: 'audit-routes', description: 'Audit route handlers for missing auth', phases: ['Discover', 'Audit'] }
   phase('Discover')
   const found = await agent('List every .ts file under src/routes/.', { schema: { type: 'object', required: ['files'], properties: { files: { type: 'array', items: { type: 'string' } } } } })
   const AUDIT = { type: 'object', required: ['file', 'findings'], properties: { file: { type: 'string' }, findings: { type: 'array', items: { type: 'object', required: ['severity', 'issue', 'evidence'], properties: { severity: { enum: ['P0', 'P1', 'P2'] }, issue: { type: 'string' }, evidence: { type: 'string' } } } } } }
@@ -41,18 +41,15 @@ Body: plain JavaScript with top-level await. \`export const meta\` must be the f
 - pipeline(items, fn) runs fn(item, index) for every item concurrently; parallel([() => agent(...), ...]) runs thunks concurrently. Both wait for all and put null in a failed slot: report which items failed rather than dropping them.
 - phase(title) groups the agents that follow in the progress view; log(message) shows a progress line; args holds the input passed to this tool.
 - The script runs on its own thread in a separate JavaScript realm with no Bun, process, fetch, require or modules in scope (agents do the work). Date.now(), new Date() and Math.random() throw so a relaunch repeats the same agent() calls; pass timestamps through args. When the script returns, agents it started but did not await are stopped.
-- Limits: MAX_CONCURRENT concurrent agents, 4096 items per pipeline()/parallel(), 1000 agent() calls per run. Size guideline: aim for fewer than 10 agents unless the task calls for more.
+- Limits: ${maxConcurrent} concurrent agents in a run, 4096 items per pipeline()/parallel(), 1000 agent() calls per run. An attempt stops after ${stallMs / 1000} seconds without progress while no tool is running, unless the script overrides that limit with stallMs.
 - Each agent starts blank: give every prompt the full context it needs.
 
-Gates and evidence (the script is the only thing enforcing them; the parent session sees only what it returns):
-- Ask for structured results (schema) that carry evidence: the commands an agent ran, their exit codes, the findings with severity. Return that evidence from the script; never discard it between phases.
-- A phase that must not proceed past a defect gates on it: when blocking findings (for example P0/P1, a failing mandatory check) remain after the fix rounds the task allows, throw an Error naming them, so the run fails there and its report says why. Do not move on to the next step with them open.
-- A verdict is a structured result checked against the evidence, not prose: verify that every mandatory check has a recorded pass before reporting success.
+Match verification to the task's acceptance criteria. Findings that will be acted on can benefit from independent verification. For a run with a hard gate, such as a fix-until-green loop, have the script return the evidence for its verdict (for example, check commands and exit codes). If a gate still fails after the allowed fix rounds, throw an Error naming what failed rather than proceeding or reporting success.
 
 Inputs: exactly one of script (inline source), path (a script file), name (a saved workflow) or relaunch (a run id: every agent whose prompt and options match a completed agent of that run replays its saved result instead of running; the rest run. Edit the run's script.js first to change it). args is passed to the script as \`args\`.`;
 
-const KEYWORD_NOTICE = `The user opted into a dynamic workflow for this request. Start it with the \`workflow\` tool instead of working through it turn by turn: run a saved workflow by \`name\` when one fits, otherwise write a script. Then tell the user it is running (they can watch it with /workflows) and stay available. Do not wait for the result.`;
-const ULTRACODE_NOTICE = `Ultracode is on: for each substantive task, plan it as one or more dynamic workflows (for example understand, change, verify) and start them with the \`workflow\` tool. Answer simple questions directly.`;
+const KEYWORD_NOTICE = `The user opted into a dynamic workflow for this request. Start it with the \`workflow\` tool instead of working through it turn by turn: run a saved workflow by \`name\` when one fits, otherwise write a script. The tool returns at once; tell the user it is running (they can watch it with /workflows). The result arrives later as a message.`;
+const ULTRACODE_NOTICE = `Ultracode is on. Use the \`workflow\` tool for substantive tasks where parallel agents would help, and shape the workflow to the task. Answer simple questions directly.`;
 
 /** Standalone `workflowz` or `ultracode` in prose: not in code spans/fences, not part of a path or identifier. */
 export function hasKeyword(prompt: string): boolean {
@@ -193,7 +190,7 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 	pi.registerTool<typeof parameters>({
 		name: "workflow",
 		label: "Workflow",
-		description: API.replace("MAX_CONCURRENT", String(maxConcurrent)),
+		description: workflowDescription(maxConcurrent, stallMs),
 		loadMode: "essential",
 		parameters,
 		async execute(_id, params, _signal, _update, ctx) {
@@ -327,7 +324,7 @@ export default function workflows(pi: ExtensionAPI, options: WorkflowOptions = {
 	});
 
 	pi.registerCommand("ultracode", {
-		description: "Plan a workflow for every substantive task this session: /ultracode on|off",
+		description: "Enable workflows for tasks that benefit from parallel agents: /ultracode on|off",
 		handler: async (args, ctx) => {
 			ultracode = args.trim() !== "off";
 			ctx.ui.notify(`Ultracode ${ultracode ? "on" : "off"}`, "info");

@@ -22,6 +22,7 @@ numen-grill-with-docs.md
 numen-grilling.md
 numen-jj-history-surgery.md
 numen-jj-pr-flow.md
+numen-loke-deps.md
 numen-pr-evidence.md
 numen-pr-review-inline.md
 numen-prototype.md

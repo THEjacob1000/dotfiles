@@ -43,6 +43,8 @@ export default function numenLaneGuard(pi: ExtensionAPI): void {
 		for (const match of text.matchAll(/^Workspace:[ \t]*(.+?)[ \t]*$/gm)) {
 			const root = match[1];
 			if (!isAbsolute(root)) declarationError = "Workspace must be an absolute path.";
+			// Paths may contain spaces, so a trailing annotation can't be split off; refuse it instead.
+			else if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) declarationError = `Workspace line must contain only the absolute path of an existing directory: ${root}`;
 			else if (workspace && workspace !== root) declarationError = "Conflicting Workspace declarations.";
 			else workspace = root;
 		}

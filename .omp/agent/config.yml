@@ -26,7 +26,7 @@ statusLine:
   showHookStatus: false
   transparent: true
 task:
-  eager: preferred
+  eager: default
   maxConcurrency: 8
   isolation:
     enabled: true
@@ -109,6 +109,7 @@ compaction:
   modelThresholdsEnabled: true
 advisor:
   enabled: true
+  reviewMode: agent-end
 update:
   auto: false
 commit:

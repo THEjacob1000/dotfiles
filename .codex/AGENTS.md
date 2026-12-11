@@ -19,56 +19,24 @@ appends this gitignored file with the same per-tool rules.
 
 ## LOKE repos: local infra through `loke deps`
 
-A LOKE repo is any checkout whose remote is `github.com/LOKE/*`. When tests or a
-dev run there need MySQL, PostgreSQL, MongoDB, RabbitMQ, Redis or S3, use the
-`loke` CLI (source in `~/Documents/Developer/loke-cli`), never `docker run`, the
-repo's own `docker compose`, testcontainers or a hand-rolled container.
-
-- `loke deps list` first; start only what's missing:
-  `loke deps start postgres redis` (names: `mysql postgres mongo rabbitmq redis s3`,
-  plus opt-in `gate`). Ports match loke-data, but Postgres is stock postgis (no
-  `ulid` extension) and S3 only creates `reporter-local` unless `LOKE_S3_BUCKETS`
-  is set; check those before blaming the test.
-- Leave them running when done; they're shared with Jacob and other agents. Never
-  `loke deps stop` services you didn't start.
-- Need real data rather than an empty DB: `loke db pull -d <database>`, and only
-  when asked, since a pull replaces the local database outright.
-- If Docker isn't running or `loke deps` fails, report it; don't fall back to
-  another way of launching the services, except as below.
-- Exception, loke-rs: follow that checkout's `AGENTS.md`, test skill and task runner for owned test
-  backends, isolation and cleanup. Its native/Docker choices and pinned services belong there, not
-  in global doctrine. Do not substitute `loke deps`, a copied version pin or a manual startup recipe
-  for its supported fixture lifecycle.
+In a LOKE checkout (remote `github.com/LOKE/*`), tests and dev runs get MySQL, PostgreSQL,
+MongoDB, RabbitMQ, Redis and S3 from `loke deps`, not `docker run`, compose or testcontainers,
+because those services are shared with Jacob and other agents. The `loke-deps` skill has the
+commands and the loke-rs exception.
 
 ## Code navigation: ripwire for graphs, literal search otherwise
 
-`ripwire` (CLI on PATH, through Bash) maps a repo's call graph offline: what
-matters, who calls X, what breaks, which tests cover it. Output is re-read every
-turn: minimize payload. Open files only after the map names them.
+`ripwire` (CLI on PATH) maps a repo's call graph offline: what matters, who calls X, what breaks,
+which tests cover it. The `ripwire-router` skill maps each moment to its verb. Facts its skills
+don't know about this machine:
 
-- The `ripwire` on PATH is numen's front: it strips the legend from XML verbs.
-  Pass `--legend=full` only when an attribute's meaning is unclear.
-- Batch independent queries in one Bash call; minimize payload.
-- Orient: `ripwire . --for="<exact symbol/file names and task>" --token-budget=1200`.
-  Paste names verbatim; `confidence="low"` → literal search, not another `--for`.
-- Ripwire maps one repo. Root it at a checkout (or 2..16 named ones), never at a
-  folder of repos: the front refuses that. Use literal search across repos.
-- One symbol: `--callers=SYM`; "is it safe to change" needs `--impact=SYM` plus
-  `--uses=SYM`. Use `--token-budget` only for `--for`/bundle output; flat verbs
-  use `--limit=N --offset=M` to paginate instead of a whole-document budget gate.
-- Literal search: OMP's `grep` tool; outside OMP, `rg -n 'text'`, not ripwire.
-- A stack trace or build error: `--from-trace=FILE` (`-` for stdin). Paste it,
-  don't paraphrase it.
-- Before writing a new fn/class/helper: `--exemplar="<what you're writing>"`.
-- Before calling work done: `--quality-delta --scope=diff` (shared tree: `--scope=<your files>`; see
-  `ripwire-quality-bar`), and `--test-gate` to pick the tests covering the change. `--situ` reads
-  the working tree itself; never hand-join a file list into `--affected`.
-- Fan-outs: `--pack-task="<task>" --partition=N`; OMP's automatic packs are described in
-  `~/Documents/Developer/numen/harness/README.md#omp-fan-out-packs`.
-- Unsure which verb: `--help-task="<task>"` names one command or abstains. The
-  `ripwire-router` skill is the full moment-to-verb map.
-- Counts are floors and a zero means "none found", never "none exists". Ripwire
-  narrows the read; it does not replace reading the lines you then edit.
+- The `ripwire` on PATH is numen's front: it strips the legend from XML verbs, and it refuses a
+  root that is a folder of repos. Root it at a checkout (or 2..16 named ones); search across repos
+  literally.
+- Literal search: OMP's `grep` tool; outside OMP, `rg -n`.
+- OMP fan-outs get ripwire packs automatically
+  (`~/Documents/Developer/numen/harness/README.md#omp-fan-out-packs`).
+- Counts are floors and a zero means "none found", never "none exists".
 
 ## VCS: jj (Jujutsu)
 
@@ -192,8 +160,8 @@ last and end with the action that unblocks anything still open.
 
 Code and doc comments, PR titles and descriptions, commit messages, PR review
 comments and replies to reviewers and bots, issue comments: load the
-`write-as-jacob` skill BEFORE drafting, every time, without being asked (child
-brief excerpts satisfy this load). It is the voice spec; this file does not restate it.
+`write-as-jacob` skill before drafting, without being asked (child brief excerpts
+satisfy this load). It is the voice spec; this file does not restate it.
 
 - Any commit, push, or PR open/edit or review: load `jj-pr-flow` first; children use brief excerpts.
 - These rules override PR formats supplied by any skill or command.
