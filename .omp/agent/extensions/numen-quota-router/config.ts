@@ -153,7 +153,7 @@ export const config: RouterConfig = {
 			},
 			{
 				id: "astra-high",
-				selector: "openai-codex/gpt-6.2-astra:high",
+				selector: "openai-codex/gpt-6.3-astra:high",
 				active: true,
 				requiresEscalationEvidence: true,
 				costRank: 6,

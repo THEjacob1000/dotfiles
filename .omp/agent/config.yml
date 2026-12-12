@@ -1,12 +1,12 @@
 ---
 modelRoles:
-  slow: "openai-codex/gpt-6.2-astra:medium"
+  slow: "openai-codex/gpt-6.3-astra:medium"
   plan: "anthropic/claude-opus-5-5:medium"
   task: "openai-codex/gpt-6.2-sol:medium"
-  advisor: "openai-codex/gpt-6.2-astra:medium"
+  advisor: "openai-codex/gpt-6.3-astra:medium"
   smol: "openai-codex/gpt-6-luna:medium"
   commit: "openai-codex/gpt-6-luna:low"
-  astra: "openai-codex/gpt-6.2-astra:medium"
+  astra: "openai-codex/gpt-6.3-astra:medium"
   fable: "anthropic/claude-fable-5-2:xhigh"
   default: "anthropic/claude-opus-5-5:medium"
 symbolPreset: nerd
@@ -88,8 +88,8 @@ retry:
       - openai-codex/gpt-6-luna
     anthropic/claude-fable-5-2:
       - kiro/claude-fable-5
-      - openai-codex/gpt-6.2-astra
-    openai-codex/gpt-6.2-astra:
+      - openai-codex/gpt-6.3-astra
+    openai-codex/gpt-6.3-astra:
       - kiro/gpt-5.6-sol
       - anthropic/claude-opus-5-5
     openai-codex/gpt-6.2-sol:
