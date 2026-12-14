@@ -8,7 +8,7 @@ modelRoles:
   commit: "openai-codex/gpt-6-luna:low"
   astra: "openai-codex/gpt-6.3-astra:medium"
   fable: "anthropic/claude-fable-5-2:xhigh"
-  default: "anthropic/claude-opus-5-5:medium"
+  default: "openai-codex/gpt-6.3-astra:medium"
 symbolPreset: nerd
 composer:
   shape: band
@@ -105,6 +105,7 @@ compaction:
     anthropic/claude-fable-5-2: 450000
     openai-codex/gpt-6.1-sol: 200000
     openai-codex/gpt-6.2-sol: 200000
+    openai-codex/gpt-6.3-astra: 450000
   thresholdTokens: 200000
   modelThresholdsEnabled: true
 advisor:
