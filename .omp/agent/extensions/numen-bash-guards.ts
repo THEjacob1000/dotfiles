@@ -15,12 +15,17 @@ const envValueOption = /^(?:-a|-u|-C|--argv0|--unset|--chdir|--env0-from)$/;
 const timeoutValueOption = /^(?:-s|-k|--signal|--kill-after)$/;
 const timeValueOption = /^(?:-f|-o|--format|--output)$/;
 // A push request does not authorize PR creation.
-const askPrefix = "(?:^|[.!?;:,]\\s+|\\n\\s*|\\b(?:please|just|now|and|then|make sure to|get it|permission to|can you|could you|you can|you may|feel free to|go ahead and)\\s+)";
-const pushAsk = new RegExp(askPrefix + "push(?:ed)?\\b(?!\\s*\\(|\\s+(?:back|on|guards?|hooks?|prompts?|notifications?|(?:\\w+\\s+)?coverage|(?:\\w+\\s+)?to\\s+\\d+)\\b)", "i");
-const prAsk = new RegExp(askPrefix + "(?:open|create|raise|put up|make|submit)\\s+(?:(?:a|an|the|new|draft)\\s+)*(?:PRs?|pull requests?)\\b", "i");
+const clauseStart = /(?:^|[.!?;:,]\s+|\n\s*)(?:(?:yeah|yes|yep|ok|okay)\s+)?/;
+const requestLead = /\b(?:please|just|now|and|then|make sure to|permission to|can you|could you|you can|you may|feel free to|go ahead and)\s+/;
+const askPrefix = `(?:${clauseStart.source}|${requestLead.source})`;
+const pushAsk = new RegExp(askPrefix + "(?:push|get it pushed)\\b(?!\\s*\\(|\\s+(?:back|on|guards?|hooks?|prompts?|notifications?|(?:\\w+\\s+)?coverage|(?:\\w+\\s+)?to\\s+\\d+)\\b)", "i");
+const openPr = /(?:open|create|raise|put up|make|submit)\s+(?:(?:a|an|the|new|draft)\s+)*/;
+const pushAsPr = /push\s+(?:(?:it|this|that)\s+)?(?:up\s+)?(?:into|as)\s+a\s+(?:new\s+)?(?:draft\s+)?/;
+const prAction = `(?:${openPr.source}|${pushAsPr.source})(?:PRs?|pull requests?)\\b`;
+const prAsk = new RegExp(askPrefix + prAction, "i");
 const refusalPrefix = "\\b(?:don['’]?t|do not|never|no need to|stop|hold off(?: on)?|wait to|wait before|before you)\\s+(?:\\w+\\s+)?";
 const pushRefusal = new RegExp(refusalPrefix + "push(?:ing)?\\b", "i");
-const prRefusal = new RegExp(refusalPrefix + "(?:push\\s+or\\s+)?(?:open|create|raise|put up|make|submit)\\s+(?:(?:a|an|the|new|draft)\\s+)*(?:PRs?|pull requests?)\\b", "i");
+const prRefusal = new RegExp(refusalPrefix + "(?:push\\s+or\\s+)?" + prAction, "i");
 // "How do I commit and push?" asks about pushing; "can you push this?" asks for one.
 const question = /(?:^|[.!?]\s+)(?:how|what|why|when|where|which|who|did|do|does|is|are|was|were|should|shall|have|has)\b[^.!?]*\?/gi;
 
