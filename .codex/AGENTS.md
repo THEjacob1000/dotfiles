@@ -78,11 +78,15 @@ don't know about this machine:
   finishing, landing a `cowork` lane or preparing a PR is local work. Without an
   ask, stop at local completion and say what is ready to publish.
 - This holds for every agent and loop, child agents included, and outranks any
-  protocol that wants a push to verify completion. Report what remains unverified
-  if verification requires an unrequested push.
-- In OMP, only the interactive parent pushes, with a direct Bash call. Subagents
-  hand ready bookmarks back to the parent. Never prompt for permission to push:
-  if Jacob hasn't asked, stop at the local commit.
+  protocol that wants a push to verify completion. When a workflow seems to need
+  an unrequested push, ask.
+- In OMP, the interactive parent pushes with a direct Bash call. Once the user
+  has asked the session to push or open a PR, or allowed later pushes at the
+  guard's prompt, the guard lets its pushes through; otherwise it asks per call.
+  The guard is a backstop for unrequested pushes, and the ask's scope still
+  binds after it lets a push through. Subagents never inherit the session's
+  grant, so they hand ready bookmarks back to the parent. Never route a push around the guard
+  or a declined prompt through eval, scripts or another tool.
 
 ## Code quality
 
@@ -112,8 +116,9 @@ don't know about this machine:
 - A request is permission to finish it. Never ask whether to continue, whether the
   remaining work is worth its time or cost, or which of two reasonable
   implementations to take: pick, record the choice and keep going. Ask only for a
-  decision that is Jacob's alone and costly to reverse, such as deleting coverage
-  or data or contradicting his explicit instruction.
+  decision that is Jacob's alone and costly to reverse, such as a remote write he
+  hasn't asked for, deleting coverage or data, or contradicting his explicit
+  instruction.
 
 - Report real results (actual test/coverage numbers), never aspirational ones.
 

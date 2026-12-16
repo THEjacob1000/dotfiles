@@ -42,7 +42,9 @@ repo, use git normally.
   until that task is done or he takes it back. Push without asking him to confirm.
 - Push an existing bookmark with `jj git push --remote origin --bookmark <name>`; to open a PR, use
   `pr-open` under **Creating a PR**, which bookmarks and pushes for you. In OMP, push from the
-  interactive parent with a direct Bash call. Subagents hand the ready bookmark back instead.
+  interactive parent with a direct Bash call: the guard lets it through once the user has asked the
+  session to push or open a PR, or allowed later pushes at its prompt. Subagents hand the ready
+  bookmark back instead.
 - A push request covers pushing only, not creating, editing or merging a PR.
 
 ## Creating a PR (when Jacob asked for one)

@@ -1,11 +1,28 @@
 // generated-by: numen-sync
 import { statSync } from "node:fs";
-import type { ExtensionAPI, ToolCallEventResult } from "@oh-my-pi/pi-coding-agent";
+import { basename } from "node:path";
+import type { ExtensionAPI, ExtensionContext, ToolCallEventResult } from "@oh-my-pi/pi-coding-agent";
 import { isToolCallEventType } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { resolveToCwd } from "@oh-my-pi/pi-coding-agent/tools/path-utils";
 import { lexShellCommand, tokenizeShellSegments } from "@oh-my-pi/pi-coding-agent/tools/shell-tokenize";
 
 type Guard = "voice-lint" | "pr-template-check";
+
+const shellPrefix = /^(?:if|then|elif|else|do|while|until|[!{]|[A-Za-z_][A-Za-z0-9_]*\+?=.*)$/;
+const gitValueOption = /^(?:-C|-c|--git-dir|--work-tree|--namespace|--config-env)$/;
+const jjValueOption = /^(?:-R|--repository|--at-op(?:eration)?|--color|--config|--config-file|--config-toml)$/;
+const envValueOption = /^(?:-a|-u|-C|--argv0|--unset|--chdir|--env0-from)$/;
+const timeoutValueOption = /^(?:-s|-k|--signal|--kill-after)$/;
+const timeValueOption = /^(?:-f|-o|--format|--output)$/;
+// A push request does not authorize PR creation.
+const askPrefix = "(?:^|[.!?;:,]\\s+|\\n\\s*|\\b(?:please|just|now|and|then|make sure to|get it|permission to|can you|could you|you can|you may|feel free to|go ahead and)\\s+)";
+const pushAsk = new RegExp(askPrefix + "push(?:ed)?\\b(?!\\s*\\(|\\s+(?:back|on|guards?|hooks?|prompts?|notifications?|(?:\\w+\\s+)?coverage|(?:\\w+\\s+)?to\\s+\\d+)\\b)", "i");
+const prAsk = new RegExp(askPrefix + "(?:open|create|raise|put up|make|submit)\\s+(?:(?:a|an|the|new|draft)\\s+)*(?:PRs?|pull requests?)\\b", "i");
+const refusalPrefix = "\\b(?:don['’]?t|do not|never|no need to|stop|hold off(?: on)?|wait to|wait before|before you)\\s+(?:\\w+\\s+)?";
+const pushRefusal = new RegExp(refusalPrefix + "push(?:ing)?\\b", "i");
+const prRefusal = new RegExp(refusalPrefix + "(?:push\\s+or\\s+)?(?:open|create|raise|put up|make|submit)\\s+(?:(?:a|an|the|new|draft)\\s+)*(?:PRs?|pull requests?)\\b", "i");
+// "How do I commit and push?" asks about pushing; "can you push this?" asks for one.
+const question = /(?:^|[.!?]\s+)(?:how|what|why|when|where|which|who|did|do|does|is|are|was|were|should|shall|have|has)\b[^.!?]*\?/gi;
 
 function hasDynamicShell(command: string): boolean {
 	let single = false;
@@ -48,6 +65,143 @@ function matchingInput(command: string): string {
 		result += char;
 	}
 	return result;
+}
+
+function skipGlobalOptions(words: string[], index: number, takesValue: RegExp): number {
+	while (words[index]?.startsWith("-")) {
+		const option = words[index++];
+		if (option === "--") break;
+		if (takesValue.test(option)) index++;
+	}
+	return index;
+}
+
+function pushCommandIndex(words: string[]): number {
+	let index = 0;
+	while (index < words.length) {
+		const word = words[index];
+		if (shellPrefix.test(word)) {
+			index++;
+			continue;
+		}
+		switch (basename(word)) {
+			case "command":
+			case "exec":
+			case "nohup":
+				index += words[index + 1] === "--" ? 2 : 1;
+				break;
+			case "env":
+				index = skipGlobalOptions(words, index + 1, envValueOption);
+				break;
+			case "time":
+				index = skipGlobalOptions(words, index + 1, timeValueOption);
+				break;
+			case "timeout":
+				index = skipGlobalOptions(words, index + 1, timeoutValueOption) + 1;
+				break;
+			case "mise": {
+				if (!["exec", "x"].includes(words[index + 1])) return index;
+				const separator = words.indexOf("--", index + 2);
+				if (separator < 0) return index;
+				index = separator + 1;
+				break;
+			}
+			default:
+				return index;
+		}
+	}
+	return index;
+}
+
+function isPlainDryRun(words: string[], start: number, git: boolean): boolean {
+	let dryRun = false;
+	for (let index = start; index < words.length; index++) {
+		const word = words[index];
+		if (word === "--") break;
+		if (/[*?[\]{}~<>]/.test(word)) return false;
+		if (word === "--dry-run" || (git && word === "-n")) {
+			dryRun = true;
+		} else if (!git && /^(?:-b|--bookmark|--remote)$/.test(word)) {
+			// A flag-looking value could consume --dry-run instead of enabling it.
+			if (!words[index + 1] || words[index + 1].startsWith("-")) return false;
+		} else if (word.startsWith("-")) {
+			// Do not exempt unknown options, combined flags, or --no-dry-run.
+			return false;
+		}
+	}
+	return dryRun;
+}
+
+function isPush(words: string[], allowDryRun: boolean): boolean {
+	const index = pushCommandIndex(words);
+	const binary = basename(words[index] ?? "");
+	if (binary === "pr-open") return true;
+	let args = index + 1;
+	if (binary === "git") {
+		args = skipGlobalOptions(words, args, gitValueOption);
+	} else if (binary === "jj") {
+		args = skipGlobalOptions(words, args, jjValueOption);
+		if (words[args] !== "git") return false;
+		args = skipGlobalOptions(words, args + 1, jjValueOption);
+	} else if (binary !== "git-push") {
+		return false;
+	}
+	if (binary !== "git-push" && words[args++] !== "push") return false;
+	return !allowDryRun || !isPlainDryRun(words, args, binary !== "jj");
+}
+
+// Match unquoted redirects; the shell lexer leaves < and > inside words.
+const redirection = /^\d*[<>]/;
+const bareRedirection = /^\d*[<>]{1,3}$/;
+
+function publishingCalls(command: string): { count: number; opensPr: boolean } {
+	// Check literal command positions, not quoted arguments or heredoc bodies.
+	// Keep empty argv words: e.g. `git -C '' push` takes an empty path argument.
+	// Expansions in a push's own words can introduce options the literal input lacks.
+	const words: string[] = [];
+	let dynamic = false;
+	let redirectTarget = false;
+	let count = 0;
+	let opensPr = false;
+	const record = (allowDryRun: boolean) => {
+		if (!isPush(words, allowDryRun)) return;
+		count++;
+		opensPr ||= basename(words[pushCommandIndex(words)] ?? "") === "pr-open";
+	};
+	const tokens = lexShellCommand(command);
+	for (let i = 0; i < tokens.length; i++) {
+		const token = tokens[i];
+		const next = tokens[i + 1];
+		if (token.kind === "word") {
+			if (redirectTarget) {
+				dynamic ||= /[$`]/.test(token.raw) || next?.raw.startsWith("(") === true;
+				redirectTarget = false;
+			} else if (redirection.test(token.raw)) {
+				redirectTarget = bareRedirection.test(token.raw);
+				dynamic ||= /[$`]/.test(token.raw);
+				// In 2>&1 the lexer splits the operator at &, not at a command boundary.
+				if (redirectTarget && next?.kind === "separator" && /^[&|()]/.test(next.raw)) {
+					if (next.raw === "&" && /^(?:[0-9]+|-)$/.test(tokens[i + 2]?.raw ?? "")) {
+						i += 2;
+						redirectTarget = false;
+					} else dynamic = true;
+				}
+			} else {
+				words.push(token.value);
+				dynamic ||= /[$`]/.test(token.raw);
+			}
+		} else if (/[\n;&|()]/.test(token.raw)) {
+			// &> also spans two tokens. Don't exempt a push split at an
+			// unfamiliar operator: options can follow its redirection target.
+			const combinedRedirect = /(?<!&)&$/.test(token.raw) && next?.raw.startsWith(">");
+			record(!dynamic && !combinedRedirect);
+			words.length = 0;
+			dynamic = false;
+			redirectTarget = false;
+		}
+	}
+	record(!dynamic);
+	return { count, opensPr };
 }
 
 function matchingGuards(command: string): Guard[] {
@@ -222,6 +376,25 @@ function retrievalReplacement(command: string, cwd: string): string | undefined 
 	if (replacement) return `Plain shell retrieval is blocked. Use OMP's structured tools instead:\n${replacement}`;
 }
 
+async function confirmPushes(
+	ctx: ExtensionContext, title: string, invocation: string, allowForSession?: () => void,
+): Promise<ToolCallEventResult | undefined> {
+	if (!ctx.hasUI) return { block: true, reason: "Push blocked: the user has not asked this session to push, and it has no interactive confirmation." };
+	// `confirm` stays local to the operator; collab guests can answer `select`.
+	// OMP suspends the handler deadline while waiting for the operator. Do not
+	// set a dialog timeout: the TUI would select the highlighted answer.
+	try {
+		if (await ctx.ui.confirm(title, invocation, { initialIndex: 1 }) !== true) {
+			return { block: true, reason: "Push blocked: no affirmative confirmation was received." };
+		}
+		if (allowForSession && await ctx.ui.confirm("Also allow later pushes in this session?", invocation, { initialIndex: 1 }) === true) {
+			allowForSession();
+		}
+	} catch {
+		return { block: true, reason: "Push blocked: interactive confirmation failed." };
+	}
+}
+
 async function runPublishingGuards(
 	pi: ExtensionAPI, cwd: string, command: string, guards: Guard[],
 ): Promise<ToolCallEventResult | undefined> {
@@ -255,7 +428,39 @@ async function runPublishingGuards(
 	return blocked.length ? { block: true, reason: blocked.join("\n\n") } : undefined;
 }
 
+function publishingApproval() {
+	const pushAuthorized = new Set<string>();
+	const prAuthorized = new Set<string>();
+	return {
+		observe(message: string, session: string) {
+			const text = message.replace(question, ". ");
+			const refusesPush = pushRefusal.test(text);
+			const refusesPr = refusesPush || prRefusal.test(text);
+			const allowsPr = !refusesPr && prAsk.test(text);
+			if (refusesPr) prAuthorized.delete(session);
+			else if (allowsPr) prAuthorized.add(session);
+			if (refusesPush) pushAuthorized.delete(session);
+			else if (pushAsk.test(text) || allowsPr) pushAuthorized.add(session);
+		},
+		confirm(ctx: ExtensionContext, command: string, cwd: string, invocation: string) {
+			const { count, opensPr } = publishingCalls(command);
+			if (!count) return;
+			const session = ctx.sessionManager.getSessionId();
+			const main = ctx.agent.kind === "main";
+			if (main && (opensPr ? prAuthorized : pushAuthorized).has(session)) return;
+			const title = opensPr ? "Allow this push and PR creation?" : count > 1 ? `Allow these ${count} pushes?` : "Allow this push?";
+			return confirmPushes(ctx, title, `Working directory: ${cwd}\n\n${invocation}`,
+				main && !opensPr ? () => pushAuthorized.add(session) : undefined);
+		},
+	};
+}
+
 export default function numenBashGuards(pi: ExtensionAPI): void {
+	const approval = publishingApproval();
+	pi.on("input", (event, ctx) => {
+		// Subagents and the advisor can share a session ID but not the grant.
+		if (event.source === "interactive") approval.observe(event.text, ctx.sessionManager.getSessionId());
+	});
 	pi.on("tool_call", async (event, ctx): Promise<ToolCallEventResult | undefined> => {
 		if (!isToolCallEventType("bash", event)) return;
 		const cwd = "cwd" in event.input && typeof event.input.cwd === "string"
@@ -266,6 +471,8 @@ export default function numenBashGuards(pi: ExtensionAPI): void {
 			reason: `${replacement}\nResolve relative paths from ${cwd}.`,
 		};
 		const command = matchingInput(event.input.command);
-		return runPublishingGuards(pi, cwd, event.input.command, matchingGuards(command));
+		const blocked = await runPublishingGuards(pi, cwd, event.input.command, matchingGuards(command));
+		if (blocked) return blocked;
+		return approval.confirm(ctx, command, cwd, event.input.command);
 	});
 }
