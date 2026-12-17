@@ -48,20 +48,16 @@ retry:
     anthropic/claude-fable-5-1:
       - openai-codex/gpt-6-astra
     openai-codex/gpt-6-astra:
-      - kiro/gpt-5.6-sol
       - anthropic/claude-opus-5-5
     anthropic/claude-opus-5-5:
       - openai-codex/gpt-6.2-sol
     openai-codex/gpt-6-sol:
-      - kiro/gpt-5.6-sol
       - anthropic/claude-opus-5-5
     anthropic/claude-haiku-4-5:
-      - kiro/claude-haiku-4.5
       - openai-codex/gpt-6-luna
     openai-codex/gpt-6-luna:
       - anthropic/claude-haiku-5-5
     openai-codex/gpt-5.6-sol:
-      - kiro/gpt-5.6-sol
       - anthropic/claude-opus-5
     anthropic/claude-opus-5:
       - openai-codex/gpt-6.2-sol
@@ -74,7 +70,6 @@ retry:
     anthropic/claude-sonnet-5-5:
       - openai-codex/gpt-6.2-sol
     openai-codex/gpt-6.1-sol:
-      - kiro/gpt-5.6-sol
       - anthropic/claude-opus-5-5
     anthropic/claude-haiku-5-5:
       - openai-codex/gpt-6-luna
@@ -89,7 +84,6 @@ browser:
 compaction:
   modelThresholds:
     anthropic/claude-opus-5-5: 450000
-    kiro/claude-opus-5.5: 450000
     anthropic/claude-haiku-5-5: 100000
     anthropic/claude-fable-5-2: 450000
     openai-codex/gpt-6.1-sol: 200000
