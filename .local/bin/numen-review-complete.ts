@@ -1,8 +1,6 @@
-import { realpathSync } from "node:fs";
-import { basename, join } from "node:path";
-import type * as PiAi from "@oh-my-pi/pi-ai";
-import type * as PiAiError from "@oh-my-pi/pi-ai/error";
-import type * as PiCodingAgent from "@oh-my-pi/pi-coding-agent";
+import { completeSimple } from "@oh-my-pi/pi-ai";
+import { Flag, classify, classifyMessage, is } from "@oh-my-pi/pi-ai/error";
+import { ModelRegistry, Settings, discoverAuthStorage } from "@oh-my-pi/pi-coding-agent";
 
 export interface CompletionArgs {
 	modelId: string;
@@ -12,8 +10,8 @@ export interface CompletionArgs {
 type ErrorCode = "args" | "auth" | "transport";
 
 class CompletionError extends Error {
-	constructor(readonly code: ErrorCode) {
-		super(code);
+	constructor(readonly code: ErrorCode, message: string, readonly assistantMessage?: object) {
+		super(message);
 	}
 }
 
@@ -41,55 +39,42 @@ export function parseArgs(args: string[]): CompletionArgs {
 	return { modelId, maxTokens };
 }
 
-async function loadOmp() {
-	const executable = Bun.which("omp");
-	if (!executable) throw new CompletionError("transport");
-	// Anchor resolution at the installed CLI, not the checkout or the run directory.
-	const target = realpathSync(executable);
-	const cli = basename(target) === "mise" && process.env.HOME
-		? realpathSync(join(process.env.HOME, ".local/share/mise/installs/npm-oh-my-pi-pi-coding-agent/latest/bin/omp"))
-		: target;
-	return Promise.all([
-		import(Bun.resolveSync("@oh-my-pi/pi-ai", cli)) as Promise<typeof PiAi>,
-		import(Bun.resolveSync("@oh-my-pi/pi-ai/error", cli)) as Promise<typeof PiAiError>,
-		import(Bun.resolveSync("@oh-my-pi/pi-coding-agent", cli)) as Promise<typeof PiCodingAgent>,
-	]);
-}
-
 async function complete({ modelId, maxTokens }: CompletionArgs, prompt: string): Promise<string> {
-	const [{ completeSimple }, { Flag, classify, classifyMessage, is }, { ModelRegistry, Settings, discoverAuthStorage }] =
-		await loadOmp();
 	const slash = modelId.indexOf("/");
 	const provider = modelId.slice(0, slash);
 	const id = modelId.slice(slash + 1);
+	const registrySettings = await Settings.init({ cwd: process.cwd() });
+	const authStorage = await discoverAuthStorage(undefined, { settings: registrySettings, cwd: process.cwd() });
 	try {
-		const registrySettings = await Settings.init({ cwd: process.cwd() });
-		const authStorage = await discoverAuthStorage(undefined, { settings: registrySettings, cwd: process.cwd() });
-		try {
-			const registry = new ModelRegistry(authStorage, undefined, { settings: registrySettings });
-			await registry.hydrateCredentialScopedModelCaches();
-			const model = registry.find(provider, id);
-			if (!model) throw new CompletionError("args");
-			if (await registry.getApiKey(model) === undefined) throw new CompletionError("auth");
-			const message = await completeSimple(
-				model,
-				{ messages: [{ role: "user", content: prompt, timestamp: Date.now() }] },
-				{ apiKey: registry.resolver(model), maxTokens },
+		const registry = new ModelRegistry(authStorage, undefined, { settings: registrySettings });
+		await registry.hydrateCredentialScopedModelCaches();
+		const model = registry.find(provider, id);
+		if (!model) throw new CompletionError("args", "model not found");
+		if (await registry.getApiKey(model) === undefined) throw new CompletionError("auth", "credential not found");
+		const message = await completeSimple(
+			model,
+			{ messages: [{ role: "user", content: prompt }] },
+			{ apiKey: registry.resolver(model), maxTokens },
+		);
+		if (message.stopReason === "error" || message.stopReason === "aborted") {
+			const id = classifyMessage(message);
+			throw new CompletionError(
+				is(id, Flag.AuthFailed) ? "auth" : "transport",
+				message.errorMessage ?? "completion failed",
 			);
-			if (message.stopReason === "error" || message.stopReason === "aborted") {
-				throw new CompletionError(is(classifyMessage(message), Flag.AuthFailed) ? "auth" : "transport");
-			}
-			return message.content
-				.filter((part): part is Extract<(typeof message.content)[number], { type: "text" }> => part.type === "text")
-				.map(part => part.text)
-				.join("");
-		} finally {
-			authStorage.close();
 		}
-	} catch (error) {
-		if (error instanceof CompletionError) throw error;
-		throw new CompletionError(is(classify(error), Flag.AuthFailed) ? "auth" : "transport");
+		return message.content
+			.filter((part): part is Extract<(typeof message.content)[number], { type: "text" }> => part.type === "text")
+			.map(part => part.text)
+			.join("");
+	} finally {
+		authStorage.close();
 	}
+}
+
+function errorCode(error: unknown): ErrorCode {
+	if (error instanceof CompletionError) return error.code;
+	return is(classify(error), Flag.AuthFailed) ? "auth" : "transport";
 }
 
 export async function run(args: string[], prompt: string, dependencies: Dependencies = { complete }): Promise<RunResult> {
@@ -103,7 +88,7 @@ export async function run(args: string[], prompt: string, dependencies: Dependen
 	try {
 		return { code: 0, stdout: await dependencies.complete(parsed, prompt) };
 	} catch (error) {
-		return { code: 1, stderr: `${error instanceof CompletionError ? error.code : "transport"}\n` };
+		return { code: 1, stderr: `${errorCode(error)}\n` };
 	}
 }
 

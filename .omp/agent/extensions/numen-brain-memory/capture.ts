@@ -13,63 +13,62 @@ export class CaptureError extends Error {
 	}
 }
 
-export function capture(command: CommandConfig, itemId: string, content: string, ttlSeconds: number, signal?: AbortSignal): Promise<void> {
-	if (signal?.aborted) return Promise.reject(new CaptureError("aborted"));
+export function capture(command: CommandConfig, itemId: string, content: string, ttlSeconds: number, signal: AbortSignal): Promise<void> {
+	if (signal.aborted) return Promise.reject(new CaptureError("aborted"));
 	const now = Date.now();
-	const request = Buffer.from(`${JSON.stringify({ version: 1, source: "omp_prompt", item_id: itemId,
+	const request = Buffer.from(`${JSON.stringify({ version: 1, source: "omp", item_id: itemId,
 		observed_at: new Date(now).toISOString(), expires_at: new Date(now + ttlSeconds * 1000).toISOString(), content })}\n`);
 	if (Buffer.byteLength(content) > MAX_CONTENT_BYTES || request.length > MAX_REQUEST) return Promise.reject(new CaptureError("too-large"));
 	const { promise, resolve, reject } = Promise.withResolvers<void>();
 	const child = spawn(command.command, command.args, { stdio: ["pipe", "pipe", "ignore"] });
-	let failure: CaptureError | undefined;
+	let complete = false;
 	let response = Buffer.alloc(0);
 	let escalation: NodeJS.Timeout | undefined;
-	const stop = (error: CaptureError) => {
-		if (failure) return;
-		failure = error;
-		child.kill("SIGTERM");
-		escalation = setTimeout(() => {
-			child.kill("SIGKILL");
-			child.stdin.destroy();
-			child.stdout.destroy();
-		}, 200);
-		escalation.unref();
+	const finish = (error?: CaptureError, terminate = true) => {
+		if (complete) return;
+		complete = true;
+		clearTimeout(timer);
+		signal.removeEventListener("abort", onAbort);
+		if (terminate) {
+			child.kill("SIGTERM");
+			escalation = setTimeout(() => child.kill("SIGKILL"), 200);
+			escalation.unref();
+		}
+		if (error) reject(error);
+		else resolve();
 	};
-	const onAbort = () => stop(new CaptureError("aborted"));
-	const timer = setTimeout(() => stop(new CaptureError("timeout")), TIMEOUT_MS);
-	signal?.addEventListener("abort", onAbort, { once: true });
-	child.on("error", () => stop(new CaptureError("transport")));
-	child.stdin.on("error", () => stop(new CaptureError("transport")));
+	const onAbort = () => finish(new CaptureError("aborted"));
+	const timer = setTimeout(() => finish(new CaptureError("timeout")), TIMEOUT_MS);
+	signal.addEventListener("abort", onAbort, { once: true });
+	child.on("error", () => finish(new CaptureError("transport")));
+	child.stdin.on("error", () => finish(new CaptureError("transport")));
 	child.stdout.on("data", (chunk: Buffer) => {
-		if (failure) return;
-		if (response.length + chunk.length > MAX_RESPONSE) return stop(new CaptureError("protocol"));
+		if (complete) return;
+		if (response.length + chunk.length > MAX_RESPONSE) return finish(new CaptureError("protocol"));
 		response = Buffer.concat([response, chunk]);
 	});
 	child.on("close", code => {
-		clearTimeout(timer);
 		clearTimeout(escalation);
-		signal?.removeEventListener("abort", onAbort);
-		// Do not release the next capture until this writer has exited.
-		if (failure) return reject(failure);
+		if (complete) return;
 		if (code !== 0 || response.length < 2 || response[response.length - 1] !== 10 || response.subarray(0, -1).includes(10)) {
-			return reject(new CaptureError("transport"));
+			return finish(new CaptureError("transport"), false);
 		}
 		let value: unknown;
 		try {
 			value = JSON.parse(response.subarray(0, -1).toString("utf8"));
 		} catch {
-			return reject(new CaptureError("protocol"));
+			return finish(new CaptureError("protocol"), false);
 		}
-		if (!value || typeof value !== "object" || !("ok" in value)) return reject(new CaptureError("protocol"));
+		if (!value || typeof value !== "object" || !("ok" in value)) return finish(new CaptureError("protocol"), false);
 		if (value.ok === false && "error" in value) {
-			if (value.error === "QUEUE_FULL") return reject(new CaptureError("queue-full"));
-			if (value.error === "QUEUE_BUSY") return reject(new CaptureError("queue-busy"));
-			return reject(new CaptureError("protocol"));
+			if (value.error === "QUEUE_FULL") return finish(new CaptureError("queue-full"), false);
+			if (value.error === "QUEUE_BUSY") return finish(new CaptureError("queue-busy"), false);
+			return finish(new CaptureError("protocol"), false);
 		}
-		if (value.ok !== true || !("status" in value) || (value.status !== "queued" && value.status !== "duplicate")) return reject(new CaptureError("protocol"));
-		resolve();
+		if (value.ok !== true || !("status" in value) || (value.status !== "queued" && value.status !== "duplicate")) return finish(new CaptureError("protocol"), false);
+		finish(undefined, false);
 	});
 	child.stdin.end(request);
-	if (signal?.aborted) onAbort();
+	if (signal.aborted) onAbort();
 	return promise;
 }
