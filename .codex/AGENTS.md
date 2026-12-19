@@ -16,6 +16,9 @@ appends this gitignored file with the same per-tool rules.
   `bunx` over `npx`. Exception: npm when a `package-lock.json` exists. Biome for
   lint/format. Always defer to what the current repo is actually configured with.
 - Prefer absolute paths over `cd`-prefixed shell commands.
+- Scope temporary environment overrides to one command (`TMPDIR=/path command`, `env VAR=value
+  command`) or a subshell for a group. Never export them into a persistent agent shell; later
+  commands inherit them.
 
 ## LOKE repos: local infra through `loke deps`
 
@@ -33,6 +36,8 @@ don't know about this machine:
 - The `ripwire` on PATH is numen's front: it strips the legend from XML verbs, and it refuses a
   root that is a folder of repos. Root it at a checkout (or 2..16 named ones); search across repos
   literally.
+- The front pins Ripwire's temporary files and caches to `~/.tmp`, including MCP. Use the front,
+  not the installed binary directly.
 - Literal search: OMP's `grep` tool; outside OMP, `rg -n`.
 - OMP fan-outs get ripwire packs automatically
   (`~/Documents/Developer/numen/harness/README.md#omp-fan-out-packs`).

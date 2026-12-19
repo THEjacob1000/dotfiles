@@ -10,6 +10,10 @@ if [ ! -x "$real" ]; then
   exit 127
 fi
 
+# Ripwire caches and the wrapper's capture files must stay off the system temp filesystem.
+export TMPDIR="$HOME/.tmp"
+(umask 077; mkdir -p -- "$TMPDIR")
+
 [ $# -eq 0 ] && exec "$real"
 
 holds_repos() {
