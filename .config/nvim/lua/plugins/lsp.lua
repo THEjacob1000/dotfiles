@@ -1,6 +1,10 @@
 -- LSP settings ported from the Zed config
 return {
   {
+    "Julian/lean.nvim",
+    event = { "BufReadPre *.lean", "BufNewFile *.lean" },
+  },
+  {
     "mrcjkb/rustaceanvim",
     opts = {
       server = {
