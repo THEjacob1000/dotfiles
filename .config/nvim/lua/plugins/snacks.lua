@@ -140,7 +140,10 @@ return {
           explorer = {
             hidden = true,
             ignored = true,
-            git_status = false,
+            config = function(opts)
+              require("config.jj_explorer")
+              return require("snacks.picker.source.explorer").setup(opts)
+            end,
           },
           files = {
             finder = "proc",
