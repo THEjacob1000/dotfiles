@@ -140,6 +140,7 @@ return {
           explorer = {
             hidden = true,
             ignored = true,
+            git_status = false,
           },
           files = {
             finder = "proc",
