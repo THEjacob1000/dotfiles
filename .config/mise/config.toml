@@ -82,6 +82,7 @@ minimum_release_age_excludes = [
   "npm:@openai/codex",
   "bun",
   "claude",
+  "http:loke",
   "mr-boxington",
   "npm:modern-web-guidance",
 ]
