@@ -1,14 +1,14 @@
 ---
 modelRoles:
   slow: "openai-codex/gpt-6.3-astra:medium"
-  plan: "anthropic/claude-opus-5-5:medium"
+  plan: "anthropic/claude-opus-5-6:medium"
   task: "openai-codex/gpt-6.2-sol:medium"
   advisor: "openai-codex/gpt-6.3-astra:medium"
   smol: "openai-codex/gpt-6-luna:medium"
   commit: "openai-codex/gpt-6-luna:low"
   astra: "openai-codex/gpt-6.3-astra:medium"
   fable: "anthropic/claude-fable-5-2:xhigh"
-  default: "openai-codex/gpt-6.3-astra:medium"
+  default: "anthropic/claude-opus-5-6:medium"
 symbolPreset: nerd
 composer:
   shape: band
@@ -31,7 +31,7 @@ task:
   isolation:
     enabled: true
   agentModelOverrides:
-    code-reviewer: "anthropic/claude-opus-5-5:high"
+    code-reviewer: "anthropic/claude-opus-5-6:high"
     security-reviewer: "openai-codex/gpt-6.2-sol:high"
     build-resolver: "openai-codex/gpt-6.2-sol:medium"
   softRequestBudget: 0
@@ -48,11 +48,11 @@ retry:
     anthropic/claude-fable-5-2:
       - openai-codex/gpt-6.3-astra
     openai-codex/gpt-6.3-astra:
-      - anthropic/claude-opus-5-5
-    anthropic/claude-opus-5-5:
+      - anthropic/claude-opus-5-6
+    anthropic/claude-opus-5-6:
       - openai-codex/gpt-6.2-sol
     openai-codex/gpt-6.2-sol:
-      - anthropic/claude-opus-5-5
+      - anthropic/claude-opus-5-6
     anthropic/claude-opus-5:
       - openai-codex/gpt-6.2-sol
     anthropic/claude-sonnet-5:
@@ -69,12 +69,12 @@ browser:
   relay: true
 compaction:
   modelThresholds:
-    anthropic/claude-opus-5-5: 450000
     anthropic/claude-haiku-5-5: 100000
     anthropic/claude-fable-5-2: 450000
     openai-codex/gpt-6.1-sol: 200000
     openai-codex/gpt-6.2-sol: 200000
     openai-codex/gpt-6.3-astra: 450000
+    anthropic/claude-opus-5-6: 450000
   thresholdTokens: 200000
   modelThresholdsEnabled: true
 advisor:

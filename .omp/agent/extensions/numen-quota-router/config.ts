@@ -131,7 +131,7 @@ export const config: RouterConfig = {
 			},
 			{
 				id: "opus-medium",
-				selector: "anthropic/claude-opus-5-5:medium",
+				selector: "anthropic/claude-opus-5-6:medium",
 				active: true,
 				costRank: 4,
 				criteria: {
@@ -142,7 +142,7 @@ export const config: RouterConfig = {
 			},
 			{
 				id: "opus-high",
-				selector: "anthropic/claude-opus-5-5:high",
+				selector: "anthropic/claude-opus-5-6:high",
 				active: true,
 				costRank: 5,
 				criteria: {
