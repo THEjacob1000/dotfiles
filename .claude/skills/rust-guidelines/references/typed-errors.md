@@ -12,6 +12,13 @@ failure in your API.
 Use `Path::try_exists` when checking existence can fail. Map only expected absence to `None` or
 `false` and propagate other I/O errors.
 
+At wire or storage ingress, distinguish missing, null, malformed, unsupported and failed when
+callers handle them differently. `Option` deserialization often merges missing and null; use a
+wire model that preserves presence when the distinction matters. Do not turn malformed provider
+data into a false capability or corrupt stored data into a missing record. Caller input errors and
+durable corruption can use the same parser and even the same redacted response but require
+different recovery. Retain the distinction before converting to the outward representation.
+
 ## Panic policy
 
 Production code does not panic. Where the type does not prove an invariant, use `get`, `checked_*`
@@ -35,21 +42,25 @@ independently of lint coverage.
 
 Reuse a standard or established typed error when its categories, context and source meet the
 caller's contract. Use a `thiserror` enum for new cases callers must distinguish or a struct for a
-single distinct failure. Keep new types near the boundary with only the visibility callers need.
+single distinct failure. Put a shared module or crate error in `error.rs` when it fits the project
+layout; leave a small private error with the operation that owns it.
 
 - For new `thiserror` types, derive `Debug` and `thiserror::Error`. Derive `Clone`, `Copy`,
   `PartialEq` and `Eq` only where the contract supports them without losing sources or context.
 - Name variants for the failed operation or domain condition. Use named fields for useful context
-  such as a path, identifier or current state. Keep rejection, cancellation, partial completion and
-  unknown outcome distinct when they change recovery.
+  such as a path, identifier or current state. Distinguish rejection, a possibly committed effect
+  and an acknowledged commit even if reading its result failed. Retrying, reconciling by identity
+  and reporting a committed outcome are different actions. Keep cancellation or partial completion
+  distinct where they likewise change recovery.
 - Put human diagnostics in `#[error("...")]`; callers branch on variants and fields, never message
   text. Start fragment diagnostics lowercase and omit a final period; preserve proper names, quoted
   input and established public messages. Preserve typed outcomes for known subsystem failures;
   string catch-alls and `Box<dyn Error>` cannot replace recovery distinctions, including in private
   helpers. Retain outer reporting and deliberate redaction exceptions below.
-- Preserve a cause using a `source` field or `#[source]`. `#[from]` also makes the wrapped error a
-  source; use it only for an unambiguous, context-free conversion. When several operations return
-  the same lower-level error, construct the operation-specific variant with `map_err` instead.
+- Preserve a cause using a `source` field or `#[source]`. Use `From` or `#[from]` with `?` for an
+  unambiguous, context-free conversion. `#[from]` also exposes the wrapped error as a source.
+  When the operation or call site supplies context the conversion cannot know, construct the
+  contextual variant with `map_err`.
 - Keep wrapper `Display` to its own operation and context when `source()` exposes the cause.
   Printing the cause there and again in a rendered source chain duplicates diagnostics; let one
   reporting boundary render the chain.
@@ -59,8 +70,6 @@ single distinct failure. Keep new types near the boundary with only the visibili
 - A local `type Result<T, E = Error> = std::result::Result<T, E>` is useful when the module
   repeatedly returns the same error. Follow existing visibility and re-export conventions; an
   exported domain alias such as `WalletError` can disambiguate `Error` at callers.
-- Keep enums exhaustive by default. Adding a failure should force affected callers to reconsider
-  handling. Do not add `#[non_exhaustive]` to an enum without an explicit API-evolution requirement.
 
 This policy overrides Microsoft's canonical-public-error-struct preference
 (`M-ERRORS-CANONICAL-STRUCTS`) and qualifies `M-FROM-ERROR`: automatic conversion must preserve
@@ -72,48 +81,27 @@ contracts unless the task includes migrating them.
 ## Shape
 
 ```rust
-//! Reading settings with typed operation context.
-
-use std::fs;
-use std::io;
+use std::num::{NonZeroU16, ParseIntError};
 use std::path::{Path, PathBuf};
 
-/// Failures while loading settings.
 #[derive(Debug, thiserror::Error)]
-pub enum Error {
-    /// The settings file could not be read.
-    #[error("failed to read settings from {path}", path = path.display())]
-    Read {
-        /// The file requested by the caller.
+enum Error {
+    #[error("invalid worker count in {path}", path = path.display())]
+    WorkerCount {
         path: PathBuf,
-        /// The underlying filesystem failure.
-        source: io::Error,
+        source: ParseIntError,
     },
-    /// The file contained no non-whitespace text.
-    #[error("settings must not be empty")]
-    Empty,
 }
 
-/// Reads a nonempty settings file.
-///
-/// # Errors
-///
-/// Returns [`Error::Read`] when the file cannot be read or [`Error::Empty`]
-/// when it holds only whitespace.
-pub fn read_settings(path: &Path) -> Result<String, Error> {
-    let text = fs::read_to_string(path).map_err(|source| Error::Read {
+fn parse_worker_count(raw: &str, path: &Path) -> Result<NonZeroU16, Error> {
+    raw.parse().map_err(|source| Error::WorkerCount {
         path: path.to_owned(),
         source,
-    })?;
-    if text.trim().is_empty() {
-        return Err(Error::Empty);
-    }
-    Ok(text)
+    })
 }
 ```
 
-`Read` needs the path at the call site, so use `map_err`. Use transparent forwarding when an outer
-error combines independently meaningful boundary failures.
+`WorkerCount` needs the path at the call site, so use `map_err`.
 
 ## Diagnostics are an output boundary
 

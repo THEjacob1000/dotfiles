@@ -6,17 +6,30 @@ for a real caller.
 
 ## Checked invariants and API shape
 
-Prefer exhaustive enums and directly constructible structs where the API permits them. Add
-`#[non_exhaustive]` only for an explicit API-evolution requirement, not Google's cross-team
-defaults. Respect published contracts and foreign non-exhaustive types.
+A fixed table can be checked once in `const` or `static` initialization or an explicit `const {}`
+expression. A normal call to `const fn` can still run at runtime. Check const APIs against the
+MSRV; only retire an operation's guard for the fact actually checked at compile time. For example,
+checking fixed table entries does not prove a caller's runtime index is in range.
 
-Use a checked type or consuming transition to prevent a plausible mix-up, express required ordering
-or remove repeated checks. For a single local check, validate at the operation. Keep dynamic facts
-such as permissions and liveness checked at use.
+Name the guarantee of a newtype: distinct identifiers prevent mixing roles but do not validate a
+raw value. Close every construction and mutation path before depending on a checked value:
+literals and field visibility, constructors and builders, `Default`, `From`/`TryFrom`/`FromStr`,
+Serde, storage mapping, FFI, setters and mutable access (including interior mutation). Private
+fields do not make `#[derive(Deserialize)]` call `new`. Decode into a wire shape and convert
+through the checked constructor, or use an equivalent validated Serde conversion. Check the
+whole value before mutation.
 
-Verify construction, decoding and mutation preserve the invariant. Use focused negative and positive
-compile witnesses when a compiler guarantee justifies removing a guard or changing public
-construction; verify decoding and effects independently.
+Store an enum when callers need to inspect or persist a current state. Keep independent facts
+independent and put variant-specific data on the variant that requires it. On an owned enum,
+match cases explicitly so a new case requires a decision. Use `#[non_exhaustive]` only for an
+explicit API-evolution requirement; handle foreign non-exhaustive and unknown wire values at
+the adapter without silently treating them as known.
+
+A consuming transition is useful when calling the next operation requires a proof the caller
+actually holds, such as ownership of an unfinished draft. First check whether an ordinary linear
+function with a local guard suffices. Account for clones, alternate entry points and persisted
+state. A moved value cannot prove that a session is still current or a remote operation committed;
+after an uncertain effect the caller may need reconciliation, not a reusable draft.
 
 ## Model the operation, not the plumbing
 
@@ -27,27 +40,23 @@ construction; verify decoding and effects independently.
 - Split modules or crates for a coherent owner, dependency/isolation boundary, supported release
   surface or measured build benefit, not a file-length target. Keep atomic operations together and
   remove obsolete forwarding layers after the move.
-- Use ordinary structs, enums, matches and functions before a trait hierarchy or typestate
-  framework. Name outcomes when a boolean, tuple or several optional fields hide distinct decisions.
-  A newtype earns its cost by preventing meaningful confusion or enforcing a stable invariant; a
-  wrapper around every primitive does not. Plain input/output/configuration structs can expose
-  fields; private fields and accessors earn their place by preserving validation, normalization,
-  identity, secrecy or cross-field consistency. Keep mutable external facts, including authorization
-  and availability, checked at the operation boundary.
-- Traits describe genuine shared behavior, supported substitution or an ownership boundary.
-  Implement applicable standard traits when their semantics fit rather than inventing parallel
-  conversion or iteration APIs. Prefer inherent methods for a concrete type's own operations; use
-  generics for compile-time substitution and `dyn Trait` where runtime selection, heterogeneous
-  storage or a deliberate erased boundary needs it (see below). A test double can justify a small
-  effect seam, not a trait for every helper. Do not remove a required swappable interface because it
-  has one current implementation.
+- Fit the trait to the contract: `From` for an infallible, meaning-preserving conversion,
+  `TryFrom` for a fallible one, `FromStr` for parsing, `AsRef` for a cheap reference conversion,
+  `Iterator`/`IntoIterator` for iteration, `Display` for human output. Derive where the generated
+  semantics are right, including equality fields, clone behavior and `Debug` redaction. Inherent
+  methods fit a concrete type's own operations. One current implementation can still sit behind
+  a supported replacement or small effect seam.
 - Make invalid API choices unavailable when practical. Named read and locked-read operations can be
   clearer than a lock-mode parameter whose other variants have no supported caller. Share the common
   decoding without hiding lock strength, acquisition order or transaction ownership. Such a
   simplification can add lines while removing states and decisions.
-- Use standard or established dependency facilities when their semantics fit, such as CLI parsing,
-  path handling or serialization. Check error precedence, wire format and supported platform
-  behavior before replacing custom code. Keep domain validation at the boundary that owns it.
+- Reuse the owning parser or existing library facility for argv, paths, config, headers and other
+  shared formats. Compare error precedence, wire format, feature cost and supported platforms.
+  In crates that depend on `numen-gomath`, call it and keep the specified operand order instead
+  of reassociating, using `mul_add` or substituting libm.
+- For durable replacement, validate the whole candidate before publishing. Use the owning
+  atomic replacement operation; where durability requires it, write to a temporary file, sync,
+  rename and account for directory sync.
 
 ## Keep synchronous work synchronous
 
@@ -93,10 +102,11 @@ infer a performance gain from fewer `async`, `Box` or source lines.
 
 ## Scope the actual work, not just the waiter
 
-Keep child work attached to an owner that observes completion and failure. Prefer borrowing within a
-scope when the work cannot outlive it; don't manufacture `Arc`, locks and `'static` clones merely to
-satisfy an unnecessary detached spawn. Real shared or independent lifetimes still need ownership and
-synchronization.
+Use `Rc` for real shared ownership confined to one thread, `Arc` when owners cross threads.
+Neither implies shared mutation. A lock must protect an identified shared invariant, with clear
+acquisition order and scope; avoid holding a guard across I/O or `.await` unless that scope is
+required by the synchronization contract. Prefer scope guards for infallible cleanup and keep
+fallible commit, flush and async shutdown explicit.
 
 Name the cancellation/shutdown contract: what stops admission, what signals cancellation, what
 drains or is abandoned, who observes panics/errors, and when resources are released. Dropping a
@@ -113,10 +123,11 @@ cannot preempt non-yielding work. Check a cancellation token inside `spawn_block
 These design guidelines do not replace the pinned dependency's API documentation, especially for
 cancellation and unsafe contracts.
 
-For bounded background passes, test eventual progress across multiple ticks as well as the per-pass
-limit, including stale cursors, failed items and cancellation. Avoid restarting at the first page
-forever or retrying one poisoned item without a bounded recovery policy. Check the actual
-dependency's cancellation contract rather than assuming an executor supplies structured concurrency.
+Bound reads before allocation or parsing. For a byte limit, read at most limit plus one to
+distinguish overflow from valid input up to the limit; validate length prefixes before allocating.
+For bounded background passes, test eventual progress across ticks, including stale cursors,
+failed items and cancellation. A per-pass limit is not enough if each pass restarts at the same
+poisoned item.
 
 ## Treat allocation, pinning and erasure separately
 

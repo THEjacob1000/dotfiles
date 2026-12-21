@@ -63,24 +63,12 @@ unrelated pre-existing defects.
 
 ## Rust
 
-Use `rust-guidelines` for precedence, typed errors, API design and concurrency; do not maintain a
-competing style policy here. Report the concrete consequence, not a forbidden spelling. In
-particular, check:
-
-- Panics that violate the skill's
-  [panic policy](skill://rust-guidelines/references/typed-errors.md#panic-policy), including
-  invariant failures without a typed error path.
-- `unsafe` without the required safety justification, or a trait impl violating its contract
-  (`Default` producing an invalid value, inconsistent equality/hashing).
-- Discarded actionable results, lost recovery distinctions/context, duplicate error events, or
-  leaking diagnostics. Typed boundaries, deliberate sanitized erasure and outer reporting have
-  different requirements.
-- Report avoidable ownership, allocation or indirection with the unnecessary work and its caller; a
-  claim about hot-path impact needs measurement evidence. Preserve copies, boxing and pinning that
-  protect a real lifetime or contract.
-- Blocking work starving a cooperative executor, detached work with no lifecycle owner, or
-  cancellation releasing a permit before the underlying work ends. Sync/async and runtime choices
-  follow the workload and existing ecosystem, not a blanket ban.
+Load `rust-guidelines` (or its applicable brief excerpts) before reviewing Rust. Apply its
+**Changed-code check** and **Rust review and handoff** sections to the exact candidate. Form an
+independent verdict from the source; use the report to locate questions, not as the verdict.
+Return dispositions with evidence in the review, and identify uncovered scope when using the
+manual fallback. For `unsafe` or traits with semantic contracts, check the required safety
+justification or the contract, not just whether the implementation compiles.
 
 ## TypeScript / JavaScript
 

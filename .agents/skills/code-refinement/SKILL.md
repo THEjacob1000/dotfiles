@@ -35,10 +35,10 @@ affected component actually uses that framework. Other languages retain their ow
 rules and gates; absence of a dedicated skill isn't permission to omit them. Load code-golf's
 relevant language, workflow, and proof sections on demand, not its entire library at once.
 
-Select the repository-native verification route before editing. The
-[optional Rust gate](references/rust-tools.md) is a stricter route, not a requirement for every Rust
-change. Keep the selected route and any required baseline; fix or report failures rather than
-changing gates to pass.
+Select the repository-native verification route before editing. Follow `rust-guidelines` for the
+ordinary Rust changed-code check. The [optional Rust gate](references/rust-tools.md) is a separate,
+stricter route. Keep the selected route and any required baseline; fix or report failures rather
+than changing gates to pass.
 
 Identify affected contracts and existing changes. Capture the baseline the selected gate or
 comparison needs; use reported failures as evidence and distinguish a red check from one that

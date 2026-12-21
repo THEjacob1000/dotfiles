@@ -1,15 +1,12 @@
 # Rust reduction catalog
 
-Project architecture, MSRV, edition, supported targets, and public contracts win over any pattern
-here.
+Use `rust-guidelines` for policy. These examples show reductions and the conditions under which
+they preserve behavior.
 
 ## Put fixed facts in a compile-time context
 
-A fixed table can be validated where it is defined rather than on every lookup. `const fn` only
-makes a function *eligible* for constant evaluation. A call with runtime inputs still runs at
-runtime; outside a const context even a constant expression may or may not be evaluated during
-compilation. Never remove validation of parsed data because the optimizer might fold a different
-call. [Rust Reference: constant evaluation](https://doc.rust-lang.org/reference/const_eval.html)
+See `rust-guidelines`, **Checked invariants and API shape**, for the difference between a
+constant context and an eligible `const fn`.
 
 Before, the table invariant is checked on every lookup:
 
@@ -41,15 +38,9 @@ fn limit(level: usize) -> Option<u8> {
 }
 ```
 
-This is useful when literals or generated fixed data have an actual invariant and eliminating
-repeated checks simplifies consumers. If the data comes from a file, network, database, environment,
-FFI, or user at runtime, validate at that boundary. For a fallible `const fn` constructor, call it
-inside `const`/`static` initialization or an explicit `const { ... }` expression when compile-time
-rejection is intended; a normal call is not proof of compilation-time validation. Check the
-individual const APIs against the project's MSRV. Prove a deliberately invalid constant fails for
-the *intended* assertion and a valid constant compiles; separately prove runtime malformed inputs
-still fail cleanly. Avoid duplicating a fixed table merely to perform compile-time checks or
-introducing a build script for three literals.
+The same table supplies the assertion and lookup. A compile-fail case with a zero entry catches
+a dropped assertion; a valid table and an out-of-range lookup witness the preserved behavior.
+[Rust Reference: constant evaluation](https://doc.rust-lang.org/reference/const_eval.html)
 
 ## Replace impossible combinations with alternatives
 
@@ -89,24 +80,14 @@ fn receipt(job: &Job) -> Option<&str> {
 }
 ```
 
-If completion without a receipt is real, add a distinct variant or keep the original model. Don't
-conflate a missing receipt with pending. Use `Option<T>` for successful absence and `Result<T, E>`
-for failure even when its cause is obvious; use `Result<Option<T>, E>` when both are possible. A
-closed local enum yields useful exhaustive matches. A public enum may be an API compatibility
-commitment, `#[non_exhaustive]` asks downstream callers to handle future variants, and a protocol's
-unknown numeric/string tags may need an `Unknown(raw)` representation. Do not reject newer wire
-values or add a wildcard that silently treats them as a known case. Check serialization
-discriminants, snapshots, database rows, matching callers and ABI before cutover.
+If completion without a receipt is real, add a distinct variant or keep the original model.
+Check serialization discriminants, database rows, matching callers and ABI before cutover.
 [Rust Reference: non-exhaustive](https://doc.rust-lang.org/reference/attributes/type_system.html#the-non_exhaustive-attribute)
 
 ## Move a repeated numeric guard to one boundary
 
-Use a checked type only when it erases a real family of downstream checks. `NonZeroUsize` models a
-nonzero divisor/count, and a private-field newtype models a domain range that the standard type
-cannot express. A bare public tuple field, an infallible `From<u8>` for a constrained month, or a
-public mutable reference to the underlying value defeats the guarantee. `Option<NonZero<T>>` has
-documented niche-layout guarantees for supported primitive types, but neither that layout nor a
-smaller source file is a reason by itself to change the domain model.
+`NonZeroUsize` models a nonzero divisor or count. A private-field newtype can model a domain
+range the standard type cannot express.
 [NonZero](https://doc.rust-lang.org/std/num/struct.NonZero.html),
 [M-STRONG-TYPES-GUARD](https://github.com/microsoft/rust-guidelines/blob/main/src/guidelines/libs/resilience/M-STRONG-TYPES-GUARD.md)
 
@@ -135,55 +116,18 @@ fn page_count(total: usize, page_size: NonZeroUsize) -> usize {
 // let page_size = NonZeroUsize::new(raw_size).ok_or(InputError::ZeroPageSize)?;
 ```
 
-Changing a public function to accept `NonZeroUsize` may break callers; compare migration cost and
-contract first. If this is the sole operation, the original check is probably clearer than an extra
-type. For `Month(u8)`, `TryFrom<u8>` can enforce `1..=12`; `Clone`/`Copy` preserve that property,
-but `Default` cannot unless it picks a genuinely valid domain default. Do not implement `DerefMut`,
-`AsMut<u8>`, public setters, or conversions that leak a mutable primitive. A mutable setter must
-validate *before* changing state. A builder's `build()` must validate the final combination, not
-merely individual setters. `NonZero::new` is the safe ingress; do not use `new_unchecked` for
-shorter code. Check the declared MSRV: the generic `NonZero<T>` type is documented since 1.79, while
-concrete aliases may be available earlier.
+If this is the sole operation or existing callers need the public signature, the original
+guard may be clearer. `NonZero::new` is the safe ingress and the concrete aliases can fit an
+older MSRV than `NonZero<T>`. For a custom type, use the construction audit in `rust-guidelines`.
 [NonZero API](https://doc.rust-lang.org/std/num/struct.NonZero.html),
 [Rust API Guidelines: custom types](https://rust-lang.github.io/api-guidelines/type-safety.html)
 
-### Close every way into a checked value
-
-Before deleting a downstream guard, enumerate *all* construction and mutation paths: direct literals
-in the defining module and descendants, public and crate-visible fields, constructors/builders,
-`Default`, `Clone`, `Copy`, `From`/`TryFrom`/`FromStr`, `Deserialize`, custom decoding, database
-mappers, setters, `Cell`/`RefCell`/atomics, `Mutex` accessors, raw pointers, `unsafe`, and FFI.
-Private fields limit *who can write them*, not what that module, a derive, or a custom deserializer
-writes. `#[derive(Deserialize)]` may construct a private-field struct directly without calling `new`
-or `TryFrom`. Deserialize into a wire-only shape, then call the checked constructor, or use a
-validated conversion/serde mechanism verified against the actual wire format. Test malformed, legacy
-and round-trip payloads. Do not assume `Default` or `Clone` is safe when it can trigger external
-effects or bypass a constructor.
-[Serde: implementing Deserialize](https://serde.rs/deserialize-struct.html),
-[Rust Reference: privacy](https://doc.rust-lang.org/reference/visibility-and-privacy.html)
-
-A checked type proves only its *local, stable* property. It cannot prove a user is still authorized,
-a file still exists, a connection remains alive, or a remote peer accepted a write. Keep
-operation-time checks for facts that can change. For a proven static invariant, a focused downstream
-compile-fail witness attempting the forbidden construction and a positive compiling witness can
-support retiring a redundant runtime assertion; keep input-decoding and effects tests. Confirm the
-failure is specifically privacy/type rejection, not a typo or missing dependency. See
-[proof and tests](proof-and-tests.md).
-
 ## Use consuming transitions sparingly
 
-If an operation must happen exactly in an order and a transition is consumed, represent it with a
-moved value rather than a boolean that every method rechecks. For example, a private `Draft` owning
-the request can expose `fn submit(self) -> Result<Submitted, Error>`; `Submitted` has no submit
-method, and only the success path returns it. This can delete repeated `if submitted` branches and
-double-submit tests when the API truly forbids reuse. But submission may fail with unknown outcome.
-Do not turn timeout into `Draft` and invite a blind retry, or turn it into `Submitted` and falsely
-promise success; retain an explicit uncertain state or reconciliation mechanism. Typestate with
-generic marker parameters, `PhantomData`, and trait bounds is worthwhile only if it makes several
-real invalid transitions unrepresentable *and* simpler to understand than explicit checks. A local
-linear method with one guard is often better. Audit clones, shared handles, deserialize, bypass
-constructors and interior mutation before declaring a single-use guarantee. Rust ownership alone
-does not establish exactly-once remote effects.
+A private `Draft` can expose `fn submit(self) -> Result<Submitted, Error>`; `Submitted` has no
+submit method. The receiver rules out reuse of that value. A timeout still needs an uncertain
+outcome: returning a fresh draft could invite a duplicate effect. Compare two ordinary types with
+generic typestate before adding marker parameters and trait bounds.
 [Rust book: ownership](https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html),
 [Rust Reference: method receiver](https://doc.rust-lang.org/reference/items/associated-items.html#methods)
 
@@ -269,14 +213,8 @@ fn optional_limit(raw: Option<&str>) -> Result<Option<u32>, std::num::ParseIntEr
 }
 ```
 
-`None` remains distinct from an invalid present value. `Result::ok`, `unwrap_or_default`, an
-indiscriminate `Box<dyn Error>`, or mapping all variants to a string can merge meaningful rejection,
-retryable failure and unknown outcome. Preserve actionable context (including field/path), public
-variants, source chains, logging timing, and retryability. `?` returns early, so don't move it
-across cleanup or a side effect. Test the representative error boundary, not just the success path.
-Invariant failures follow the
-[panic policy](skill://rust-guidelines/references/typed-errors.md#panic-policy); malformed external
-input returns a typed error. Do not replace a prohibited `expect` with silent defaulting.
+The result is still fallible when a value is present. `?` returns early, so do not move it across
+cleanup or an effect. Apply `rust-guidelines`' typed error policy to the visible outcomes.
 
 ## Borrow or move instead of manufacturing owners
 
@@ -288,10 +226,7 @@ for an internal read-only lookup, and call `lookup(&request.key)` instead of
 `lookup(request.key.clone())`. If storage really needs a key, allocate exactly there. Do not change
 a public signature without migration review, return borrowed data beyond its owner, or use borrowed
 data across an async suspension unless the future's lifetime permits it. A background task needing
-`'static` or independently concurrent owners may need owned data. `Arc` is shared ownership, `Mutex`
-synchronized mutable access; neither should be introduced just to silence a borrow conflict, nor
-removed where sharing/synchronization is real. Benchmark allocations on a hot path instead of
-assuming a clone is expensive.
+`'static` or independently concurrent owners may need owned data.
 [Rust book: references and borrowing](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html),
 [std::sync::Arc](https://doc.rust-lang.org/std/sync/struct.Arc.html),
 [std::sync::Mutex](https://doc.rust-lang.org/std/sync/struct.Mutex.html)
@@ -312,10 +247,9 @@ bindings in reverse declaration order; don't claim all temporaries share that or
 
 ## Retire machinery, not real boundaries
 
-- `#[derive(Clone, Debug, PartialEq, ...)]` can replace a manual impl only if exact semantics match:
-  `PartialEq` fields compared, secrets redacted in `Debug`, clone costs and external effects,
-  ordering and hashing consistency. Conversely remove a derive if it exposes an invariant-breaking
-  capability. Don't make a public API gain or lose traits casually.
+- Compare `#[derive]` with the manual impl on representative values. For example, deriving
+  `PartialEq` would start comparing the cache in a type whose manual impl compares stable identity
+  only. Any `Hash` or `Ord` implementation must agree with the change.
   [Rust book: derivable traits](https://doc.rust-lang.org/book/appendix-03-derivable-traits.html)
 - Remove a declarative macro or generic trait layer when it hides only one ordinary function with
   one concrete type; keep macros for real repetition that cannot be expressed clearly as a function.

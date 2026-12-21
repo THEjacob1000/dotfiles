@@ -108,6 +108,8 @@ don't know about this machine:
   language and repository conventions, not a universal one-line limit.
 - Load `code-golf` before the first coding task, including fixes, refactoring, review and tests. Use
   brief excerpts for children and load references for concrete decisions.
+- Load `rust-guidelines` before implementing, refactoring or reviewing Rust, including read-only
+  review. Follow its changed-code check before completion and its review contract for handoffs.
 - Use `code-refinement` for a requested sweep.
 
 ## Working style
@@ -196,6 +198,10 @@ the skill and covered sections. A child treats those excerpts as loaded, includi
 language guidelines, `write-as-jacob` and `jj-pr-flow`; read only missing applicable sections or
 changed policy, not whole entrypoints for ceremony. Children still obey doctrine and repository
 instructions; excerpts never waive rules.
+
+For Rust work, include the applicable `rust-guidelines` decisions and the exact diff scope. Assign
+the changed-code check owner for implementation, and include the skill's Rust review contract in
+review briefs. If the brief omits a required section, the child reads it before starting.
 
 Re-reviews receive prior findings and the interdiff since the last review. Check fixes, changed
 hunks and affected contracts; reread invalidated context, not a fresh full review. Keep the first

@@ -16,6 +16,10 @@ name.
 against the real base (`gh pr view <n> --json baseRefName`) so you don't review the parent's changes
 again.
 
+For Rust, apply `rust-guidelines` before reviewing, including its changed-code check on the
+reviewed base and head. If the exact revisions cannot be analysed locally, use the skill's manual
+fallback and name the gap.
+
 Refactor or move-only PR: only flag what the diff *introduced*. Code that merely moved is not a
 finding, even when it's bad. Jacob has had to say this more than once.
 
