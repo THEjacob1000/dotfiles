@@ -1,11 +1,11 @@
 # /pr-review-inline
 
-Strictly review a GitHub PR and leave the findings as inline comments in a pending review. Use whenever Jacob says "strictly review PR N", "review PR N and leave the comments inline", "save your review comments as part of a pending review", or asks for a re-review after new pushes. Covers what to be harsh about, the pending-review API call, and the rules for replying to existing threads.
+Use for strict GitHub PR reviews, inline findings, re-reviews after new pushes, and requests to submit a pending review. Leave reviews pending unless Jacob explicitly asks to submit.
 
 # Inline PR review
 
-Findings go inline on the line they're about, in a **pending** review Jacob submits himself. Never
-post a summary block comment, and never submit the review.
+Put findings inline on the lines they're about. Leave the review **pending** by default.
+Never post a summary block comment.
 
 Load **write-as-jacob** before writing a single comment body. Every comment is published under his
 name.
@@ -57,8 +57,19 @@ gh api repos/<owner>/<repo>/pulls/<n>/reviews --input /tmp/review.json --jq '.id
 - Adding a comment to a review that's already pending: REST can only post standalone comments, so
   use GraphQL `addPullRequestReviewThread` with the review's node id (`reviews(states:PENDING)` on
   the PR).
-- No `body` on the review itself. A pending review with a top-level body reads as a summary, and
-  Jacob wants the substance inline.
+- Omit `body` when creating the pending review. Keep the substance inline.
+
+## Submitting a review
+
+Only submit when Jacob explicitly asks to submit that review. “Submit it” is enough when the
+review and verdict are clear from context. Don't ask again. A request to draft, edit or leave
+inline comments isn't permission to submit.
+
+Verify the PR, reviewed head and Jacob's pending review ID. Submit that review once via
+`POST repos/{owner}/{repo}/pulls/{number}/reviews/{review_id}/events` with `event` set to
+`REQUEST_CHANGES`, `COMMENT` or `APPROVE` as requested. If the verdict is unclear, ask rather
+than guessing. Include a short `body` when GitHub requires one. Verify the returned state and
+link the submitted review. If the response is lost, check its state before retrying.
 
 ## Replying to existing threads
 
