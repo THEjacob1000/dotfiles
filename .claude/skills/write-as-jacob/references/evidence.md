@@ -60,8 +60,8 @@ authenticated manual before/after edits were found. [P0]
 - **P2**, baseline register: 3,678 inline comments/replies include “because” 123 times, “I think”
   64, “coz” 43, “probs” 42, “good catch” 14, “sorry” 10, and zero em dashes. Lowercase starts are
   common in threads, not universal in PR conversation. His typed chat has sparse shorthand and some
-  dashes; chat is not published voice. Backticks help identify code but are not universal in the
-  examples.
+  dashes; chat is not published voice (S1 covers Slack). Backticks help identify code but are not
+  universal in the examples.
 - **P3**, audience limits: only two issue comments, both
   [Bun#8811](https://github.com/oven-sh/bun/issues/8811); upstream/team contrasts are qualitative,
   not a proven audience-wide style law.
@@ -109,6 +109,15 @@ authenticated manual before/after edits were found. [P0]
   [loke-manager#91](https://github.com/LOKE/loke-manager/pull/91). Counterexample
   [tidy-api#2448](https://github.com/LOKE/tidy-api/pull/2448): Summary/Test plan scaffold with
   “Enhances … capabilities”, a mid-2025 style absent from his hand-written bodies.
+- **2026-12-22**, direct, on an agent-written Slack DM: “you sound like a bot, edit that message to
+  sound like me”, then asks for this skill to stop “AIs botting me up”. The agent had loaded the
+  skill first. Basis for the Chat section's examples, sizing and before/after.
+- **S1**, Slack DM profile: 80 of his messages to one teammate over about a day, links and
+  agent-written messages excluded. Median 5 words, 90th percentile 18, maximum 33; 90% start
+  lowercase, one ends in a full stop, none use backticks, about a third have shorthand, and 27 of 50
+  turns are several messages in a row. One close teammate only, so channels, other teams and
+  external contacts are unmeasured. The skill's chat examples are invented to match, because
+  `numen sync` copies this skill into a public repo: never quote his Slack messages here.
 - **D1**, `doctrine.md`, commit policy: subject-only, conventional message naming the change,
   generated merge subjects unchanged. Explicit project requirement takes priority over historical
   frequency.

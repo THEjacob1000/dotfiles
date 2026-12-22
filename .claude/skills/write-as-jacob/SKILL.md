@@ -1,6 +1,6 @@
 ---
 name: write-as-jacob
-description: Before drafting under Jacob's name: PR titles and descriptions, reviews, replies to people or bots, issue comments, commit subjects, code/doc comments, and chat. Match his voice while conveying his point.
+description: Before drafting under Jacob's name: PR titles and descriptions, reviews, replies to people or bots, issue comments, commit subjects, code/doc comments, and Slack messages or DMs. Match his voice while conveying his point.
 generated-by: numen-sync
 ---
 
@@ -224,9 +224,56 @@ still apply.
 
 ### Chat
 
-**Writing as him:** use direct questions, contractions and concrete reasons; fragments and lowercase
-starts can fit the conversation. His shorthand is sparse, not a quota. Match the recipient's shared
-context rather than treating a private chat as a public PR.
+**Writing as him:** a DM is a turn in a conversation, so say the one thing that moves it along and let
+the other person ask for the rest. Everything above about giving the reader enough reason is for
+people who can't ask back. These are made up, in his style, each line its own message:
+
+> yeah in the old repo
+
+> it's in the link I sent you
+
+> coz that's where the config is?
+
+> idk, how do you usually do them?
+
+> btw I can't run this one
+>
+> need someone with access
+
+> that's like… every single file tho lol
+
+> we can't test that locally, right? that's something that actually needs a deploy?
+
+And this is about as long as he gets when he's explaining something properly:
+
+> the export uses the old lookup, which only checks the old table. If someone signed up after the
+> move there's no row to actually find there so it comes back empty
+
+- **Size:** most messages are under ten words. A second thought is a second message, sent straight
+  after, not a second paragraph.
+- **Typing:** lowercase start, no full stop at the end, no backticks, bold or bullets. Links go in
+  bare. `yeah`, `nah`, `yuh`, `tho`, `lol`, `coz`, `idk`, `probs` and `wdym` are normal here, in
+  about a third of messages. Keep them out of PRs, where they're rare.
+- **Answering several questions:** a short message each, without labelling which question it is.
+- **Disagreeing:** the reason in one line. Leave out the working, the caveats and the case for the
+  other side; he gives those if asked.
+- **Unsure:** he asks it as a question or says "I think", rather than explaining his confidence.
+
+Before drafting, read back through his recent messages in that conversation and match them. Then
+compare: if yours is the longest thing he's said there, cut it.
+
+Lowercase and contractions don't stop a report sounding like a bot. This is still a report:
+
+> on the timeout, it doesn't look at file size, it's just per request. the job is set to stop after
+> 30 seconds, and the import sends everything in one request so all the rows count towards it. each
+> row takes about 50ms, so 800 rows is roughly 40 seconds. that's an estimate, I haven't measured
+> it, but it's close enough that I'd rather split it up
+
+The same point as a DM:
+
+> small files don't save us tho, the timeout's per request and the import's all one request
+>
+> napkin math is like 40s and it stops at 30
 
 **Responding to him:** use `doctrine.md`'s "Talking to Jacob" section. That is a separate
 interaction from drafting a message for him to send.
