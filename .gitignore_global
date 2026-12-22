@@ -17,6 +17,7 @@ settings.local.json
 .impeccable
 .next
 dist
+.numen-refine
 
 # Claude local state
 .claude/scheduled_tasks.lock
