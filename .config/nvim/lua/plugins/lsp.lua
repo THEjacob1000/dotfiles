@@ -3,6 +3,9 @@ return {
   {
     "Julian/lean.nvim",
     event = { "BufReadPre *.lean", "BufNewFile *.lean" },
+    config = function()
+      require("config.lean_infoview").setup()
+    end,
   },
   {
     "mrcjkb/rustaceanvim",
