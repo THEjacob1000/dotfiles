@@ -97,5 +97,5 @@ jj log -r 'main..@' -T 'change_id.short() ++ " " ++ bookmarks ++ " " ++ descript
 ```
 
 Verify every change in the stack has a bookmark and the order matches the intended PR bases.
-Reshaping the stack is local; separate requests to push or open a PR follow `jj-pr-flow` and do not
-waive checks.
+Reshaping the stack is local. A request to push or open the PRs follows `jj-pr-flow`, including its
+**Stacked PRs** section, and does not waive checks.

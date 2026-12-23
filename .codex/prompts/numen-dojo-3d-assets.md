@@ -18,7 +18,7 @@ Source, convert, validate or review Dojo desktop 3D environment assets, includin
 3. Run `gltf-transform inspect "$glb"` and
    `gltf_validator -o "$glb" | jq '.issues | {numErrors,numWarnings,messages}'` (use
    `set -o pipefail`). Inspect silhouettes before/after any LOD, vertex welding, resizing or
-   material/UV changes. Keep shipped files ≤4 MiB each and the shipped asset set ≤45 MB total; count
+   material/UV changes. Keep shipped files ≤4 MiB each and the shipped asset set ≤100 MB total; count
    final bytes, not compressed archive sizes.
 4. For every final asset, mirror `crates/dojo-desktop/assets/SOURCES.toml`: `[[asset]]`, `path`
    relative to the manifest, `kind`, `licence`, source `origin` (stable upstream URL or relative

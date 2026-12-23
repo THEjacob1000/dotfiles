@@ -1,6 +1,6 @@
 # /jj-pr-flow
 
-Commit, branch, push, prepare or review changes in a jj (Jujutsu) repo, or open PRs. Read before any push, `gh pr create` or `gh pr edit`. Covers jj diff review, PR templates and ticket prefixes, and push/PR authorization.
+Commit, branch, push, prepare or review changes in a jj (Jujutsu) repo, or open one PR or a stack of PRs. Read before any push, `gh pr create`, `gh pr edit` or `gh stack`. Covers jj diff review, linking stacked PRs with `gh stack link`, PR templates and ticket prefixes, and push/PR authorization.
 
 # jj Commit / Branch / PR Flow
 
@@ -43,6 +43,8 @@ repo, use git normally.
 - Push an existing bookmark with `jj git push --remote origin --bookmark <name>`; to open a PR, use
   `pr-open` under **Creating a PR**, which bookmarks and pushes for you. In OMP, push from the
   interactive parent with a direct Bash call. Subagents hand the ready bookmark back instead.
+- After rewriting a commit in a stack, push every bookmark from it to the top in one command:
+  `jj git push --remote origin -b <a> -b <b>`. The PRs stay linked.
 - A push request covers pushing only, not creating, editing or merging a PR.
 
 ## Creating a PR (when Jacob asked for one)
@@ -65,7 +67,31 @@ PR on GitHub as a remote write too.
    pushes to `origin`, and opens the PR using that head. It will not move an existing bookmark. If a
    PR is already open, it pushes and reports the URL without editing the PR. In a plain Git repo,
    push the head then use `gh pr create --head <branch> --title … --body-file <draft>`.
-5. Report the PR URL.
+5. Report the PR URL. When this PR sits on another open PR, finish with **Stacked PRs**.
+
+### Stacked PRs
+
+Two or more dependent PRs are a stack only once GitHub has them linked. Chained base branches alone
+don't give reviewers the stack view or let the stack merge together.
+
+1. Open each PR from the bottom up with steps 1 to 4, passing the bookmark below it as `--base`.
+   Leave `--base` off the bottom PR when it targets trunk.
+2. Link them, with every PR URL in order from bottom to top:
+   `gh stack link <url-1> <url-2> <url-3>`. If the bottom PR doesn't target the default branch, add
+   `--base <branch>`. An ask to open the stack covers this step.
+3. It's done when the command reports the stack created or already up to date and
+   `gh api 'repos/<owner>/<repo>/stacks?pull_request=<n>' --jq '.[].pull_requests[].number'` lists
+   every PR in order. Report the stack number with the URLs.
+
+To add a PR to the top later, open it, then run `gh stack link <stack-number> <url>`.
+
+Pass URLs, not bookmark names. URLs keep `link` to GitHub API calls. For a name it runs `git push`
+itself and opens any missing PR as a draft with generated text, which skips the template and voice
+checks. In a jj repo `link` is the only `gh stack` command for building or updating a stack: `init`,
+`add`, `submit`, `push`, `sync` and `rebase` move git branches underneath jj. Rebase with jj, then
+push as above. `gh stack merge` needs its own ask, like any merge.
+
+If `link` says stacked PRs aren't available for the repo, leave the chained PRs open and report it.
 
 ### Templates and titles
 
