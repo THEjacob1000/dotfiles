@@ -17,6 +17,7 @@
 
 # Machine-generated / local state
 .config/jj/repos
+.config/jj/workspaces/
 .config/fish/fish_variables
 .config/zed/conversations
 .config/zed/prompts

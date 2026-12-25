@@ -2,7 +2,3 @@
 
 [ui]
 default-command = "log"
-
-[gg.ui]
-recent-workspaces = ["/home/jacob/Documents/Developer/jfit"]
-
